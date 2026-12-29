@@ -22,5 +22,17 @@
     document.body.prepend(bar);
     button.onclick = async () => { bar.remove(); await e.prompt(); };
   });
+  /* sends only the app's address, never any workouts */
+  addEventListener('click', async e => {
+    const b = e.target.closest('[data-share]');
+    if (!b) return;
+    const url = location.origin + location.pathname;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Beatmark', text: 'Try Beatmark, a free workout tracker:', url }); return; }
+      catch (err) { if (err.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; }
+    catch { b.textContent = url; }
+  });
   addEventListener('appinstalled', () => bar.remove());
 }
