@@ -1,0 +1,6 @@
+Exercise drawings
+From Workout Guide by Bryl Lim: https://github.com/bryllim/workout-guide
+Based on original pose artwork by Everkinetic: https://github.com/everkinetic/data
+Licence: Creative Commons Attribution-ShareAlike 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Changes: frames 1 and 3 of each exercise, resized to 400 x 400 and converted from SVG to WebP.
+These converted files are shared under the same licence.
