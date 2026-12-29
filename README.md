@@ -1,4 +1,4 @@
-# PB Tracker
+# Beatmark
 
 A workout tracker that installs on your phone from the browser and works offline.
 It saves every change as you type, turns each session into a graph and records your personal bests.

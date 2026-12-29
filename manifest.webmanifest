@@ -1,7 +1,7 @@
 {
  "id": "./",
- "name": "PB Tracker",
- "short_name": "PB Tracker",
+ "name": "Beatmark",
+ "short_name": "Beatmark",
  "description": "Log sets, see each session as a graph, and keep every PB.",
  "start_url": "./",
  "scope": "./",

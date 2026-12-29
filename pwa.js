@@ -17,7 +17,7 @@
   }
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
-    text.textContent = 'Put PB Tracker on your home screen.';
+    text.textContent = 'Put Beatmark on your home screen.';
     bar.append(button);
     document.body.prepend(bar);
     button.onclick = async () => { bar.remove(); await e.prompt(); };
