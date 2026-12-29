@@ -3,7 +3,7 @@
 A workout tracker that installs on your phone from the browser and works offline.
 It saves every change as you type, turns each session into a graph and records your personal bests.
 
-**Open it:** https://camdenpollard14-oss.github.io/workout-log/
+**Open it:** https://camdenpollard14-oss.github.io/Beatmark/
 
 - iPhone: open in Safari, tap Share, then Add to Home Screen.
 - Android: open in Chrome and tap Install.
