@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Workout log</title>
+<title>PB Tracker</title>
 <meta name="claude:search" content="A workout and gym tracker app. You log sets, reps, weight, runs and holds; every entry saves itself, each session becomes a bar graph as you train, and personal bests (PBs, PRs) are detected and kept in a dated record with progress charts. Big blue graph board, white columns, yellow PB bars. Like Strong or Hevy.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Workout log"><meta name="theme-color" content="#1450b4">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PB Tracker"><meta name="theme-color" content="#1450b4">
 <style>@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2)}@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2)}@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2)}@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2)}@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2)}</style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#15171c,#f2f3f5);--mute:light-dark(#5a5f69,#a9aeb8);--line:light-dark(#dcdee3,#30333a);--fill:light-dark(#f1f2f4,#1f2126);--blue:light-dark(#1450b4,#123f8f);--link:light-dark(#1450b4,#8db4ff);--grid:#ffffff38;--pb:#ffd52e;--red:light-dark(#c21a26,#ff7d84)}
@@ -206,7 +206,7 @@ const showRead=e=>{const b=e.target.closest?.('[data-read]');if(b){const o=b.clo
 for(const t of['pointerover','focusin','click'])app.addEventListener(t,showRead);
 
 /* ---------- views ---------- */
-const top=(b='')=>`<div class="top"><b>Workout log</b><span id="sync"></span>${b}<button id="b-set" data-a="settings">Settings</button></div>`;
+const top=(b='')=>`<div class="top"><b>PB Tracker</b><span id="sync"></span>${b}<button id="b-set" data-a="settings">Settings</button></div>`;
 const board=h=>`<div class="board"><div class="in">${h}</div></div>`;
 const plate=(x,h,w,c)=>[x,846-x-w].map(q=>`<rect x="${q}" y="${110-h/2}" width="${w}" height="${h}" rx="5" fill="${c}"/><rect x="${q}" y="${110-h/2+5}" width="4" height="${h-10}" rx="2" fill="#fff" opacity=".45"/><rect x="${q+w-5}" y="${110-h/2+3}" width="5" height="${h-6}" rx="2" opacity=".22"/>`).join('');
 const BELL=`<svg class="bell" viewBox="0 0 846 224" role="img" aria-label="A loaded barbell"><ellipse cx="423" cy="212" rx="370" ry="7" opacity=".2"/><rect x="24" y="100" width="798" height="20" rx="4" fill="#aeb6c2"/><rect x="24" y="100" width="798" height="6" rx="3" fill="#eef1f5"/><rect x="196" y="103" width="454" height="14" fill="#c9d0da"/><rect x="196" y="103" width="454" height="4" fill="#fff"/><g stroke="#8a93a1" stroke-width="7" stroke-dasharray="2 3"><path d="M250 110H350M496 110H596"/></g>${[184,650].map(x=>`<rect x="${x}" y="90" width="12" height="40" rx="3" fill="#8d96a4"/>`).join('')}${plate(144,200,38,'#d3202e')}${plate(110,200,32,'#ffd52e')}${plate(82,150,26,'#23a052')}${plate(60,104,20,'#f4f5f7')}${[40,790].map(x=>`<rect x="${x}" y="92" width="16" height="36" rx="3" fill="#5d6675"/>`).join('')}</svg>`;

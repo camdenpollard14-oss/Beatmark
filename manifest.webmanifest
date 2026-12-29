@@ -1,7 +1,7 @@
 {
  "id": "./",
- "name": "Workout log",
- "short_name": "Workout log",
+ "name": "PB Tracker",
+ "short_name": "PB Tracker",
  "description": "Log sets, see each session as a graph, and keep every PB.",
  "start_url": "./",
  "scope": "./",
