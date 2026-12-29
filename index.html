@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Beatmark</title>
-<meta name="claude:search" content="A workout and gym tracker app. You log sets, reps, weight, runs and holds; every entry saves itself, each session becomes a bar graph as you train, and personal bests (PBs, PRs) are detected and kept in a dated record with progress charts. Exercises have line drawings showing the movement. Big blue graph board, white columns, yellow PB bars. Like Strong or Hevy.">
+<meta name="claude:search" content="A workout and gym tracker app. You log sets, reps, weight, runs and holds; every entry saves itself, each session becomes a bar graph as you train, and personal bests (PBs, PRs) are detected and kept in a dated record with progress charts. Every built-in exercise has an animated figure showing the movement and the muscles worked. Big blue graph board, white columns, yellow PB bars. Like Strong or Hevy.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beatmark"><meta name="theme-color" content="#1450b4">
@@ -77,15 +77,10 @@ dialog .pick{display:flex;gap:14px;align-items:center;width:100%;text-align:star
 #toast.pbt{background:var(--pb);color:#15171c;font-size:18px}
 #toast button{text-decoration:underline;min-height:36px}
 svg.ln{display:block;width:100%;height:230px;overflow:visible;margin-top:14px}.ln text{fill:#fff;font-size:13px}
-.th{flex:none;width:56px;height:56px;border-radius:10px;background:light-dark(#1450b4,#123f8f);color:#fff;display:grid;place-items:center;font:700 24px "Barlow Semi Condensed",sans-serif;overflow:hidden}.th img{display:block}
+.th{flex:none;width:56px;height:56px;border-radius:10px;background:#1450b4;color:#fff;display:grid;place-items:center;font:700 24px "Barlow Semi Condensed",sans-serif;overflow:hidden}.th svg{display:block}
 .ex .th,.see{border-radius:10px}.see{padding:0;flex:none;margin-right:6px}
-.demo{display:grid;grid-template-columns:1fr;width:100%;padding:0;border-radius:12px;background:light-dark(#1450b4,#123f8f);justify-items:center}
-.demo img{grid-area:1/1;width:min(100%,340px);height:auto;aspect-ratio:1}
-.demo img+img{opacity:0}
-@media(prefers-reduced-motion:no-preference){.demo img{animation:fr 2.2s infinite}.demo img+img{animation-delay:-1.1s}.demo.stop img{animation:none}}
-@keyframes fr{0%,49.9%{opacity:1}50%,100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.demo{grid-template-columns:1fr 1fr}.demo img{grid-area:auto;opacity:1!important}}
-.demo.stop{grid-template-columns:1fr 1fr}.demo.stop img{grid-area:auto;opacity:1}
+.demo{display:block;width:100%;padding:0;border-radius:12px;background:#1450b4;color:#fff;overflow:hidden}.demo svg{display:block;width:min(100%,360px);height:auto;margin:auto}.demo span{display:block;padding:0 0 12px;font-size:15px}
+.see{position:relative}.see::after{content:"";position:absolute;right:4px;bottom:4px;border:solid transparent;border-width:6px 0 6px 10px;border-left-color:#fff;filter:drop-shadow(0 0 2px #0c3a86)}span.see::after{display:none}
 .empty{color:var(--mute);max-width:56ch;margin-top:8px}
 .bell{display:block;width:100%;height:auto;max-height:250px;margin:6px 0 16px}
 @media(prefers-reduced-motion:no-preference){.bars u{transition:height .3s}}
@@ -94,6 +89,7 @@ svg.ln{display:block;width:100%;height:230px;overflow:visible;margin-top:14px}.l
 <nav aria-label="Main"><button id="n-train" data-a="tab" data-v="train">Workout</button><button id="n-history" data-a="tab" data-v="history">History</button><button id="n-records" data-a="tab" data-v="records">PBs</button></nav>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
+<script src="moves.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
@@ -103,9 +99,8 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&
 const cut=(n,p=2)=>+(+n).toFixed(p);
 const LIB={weight:['Bench press','Back squat','Deadlift','Overhead press','Barbell row','Incline bench press','Dumbbell bench press','Dumbbell shoulder press','Dumbbell row','Romanian deadlift','Front squat','Hip thrust','Leg press','Leg extension','Leg curl','Calf raise','Bulgarian split squat','Lunge','Lat pulldown','Seated cable row','Face pull','Lateral raise','Biceps curl','Hammer curl','Triceps pushdown','Skull crusher','Chest fly','Shrug','Power clean','Kettlebell swing'],reps:['Pull-up','Chin-up','Push-up','Dip','Sit-up','Hanging leg raise','Burpee','Box jump'],cardio:['Run','Treadmill','Cycle','Row erg','Swim','Walk','Elliptical'],time:['Plank','Side plank','Dead hang','Wall sit','Skipping']};
 const KIND={weight:'Weight and reps',reps:'Reps only',cardio:'Distance and time',time:'Time held'};
-const PICS={'Bench press':'bench-press','Back squat':'squat','Deadlift':'deadlift','Overhead press':'overhead-press','Barbell row':'barbell-row','Incline bench press':'incline-bench-press','Dumbbell bench press':'dumbbell-bench-press','Dumbbell shoulder press':'seated-dumbbell-press','Dumbbell row':'one-arm-dumbbell-row','Romanian deadlift':'romanian-deadlift','Front squat':'front-squat','Hip thrust':'hip-thrust','Leg press':'leg-press','Leg extension':'leg-extension','Leg curl':'lying-leg-curl','Calf raise':'standing-calf-raise','Bulgarian split squat':'bulgarian-split-squat','Lunge':'walking-lunge','Lat pulldown':'wide-grip-lat-pulldown','Seated cable row':'seated-row','Face pull':'face-pull','Lateral raise':'lateral-raise','Biceps curl':'bicep-curl','Hammer curl':'hammer-curl','Triceps pushdown':'tricep-pushdown','Skull crusher':'skull-crusher','Chest fly':'dumbbell-fly','Shrug':'shrug','Kettlebell swing':'kettlebell-swing','Pull-up':'pull-up','Chin-up':'chin-up','Push-up':'push-up','Dip':'dip','Hanging leg raise':'hanging-leg-raise','Burpee':'burpee','Run':'running','Treadmill':'running','Cycle':'cycling','Row erg':'rowing','Walk':'walking','Elliptical':'elliptical','Plank':'plank','Side plank':'side-plank','Dead hang':'dead-hang','Wall sit':'wall-sit','Skipping':'jump-rope'};
-const picOf=new Map(Object.entries(PICS).map(([n,f])=>[n.toLowerCase(),f])),art=n=>picOf.get(n.trim().toLowerCase());
-const thumb=n=>{const f=art(n);return`<span class="th" aria-hidden="true">${f?`<img src="img/${f}-1.webp" alt="" width="56" height="56" loading="lazy">`:esc(n.trim()[0]?.toUpperCase())}</span>`};
+const art=moveOf,MUS={chest:'chest',back:'back',abs:'abs',glutes:'glutes',delts:'shoulders',traps:'upper back',bis:'biceps',tris:'triceps',quads:'front of thighs',hams:'hamstrings',calves:'calves'};
+const thumb=n=>{const f=art(n);return`<span class="th" aria-hidden="true">${f?moveSvg(f,0,56):esc(n.trim()[0]?.toUpperCase())}</span>`};
 const PLANS=[['Push',['Bench press','Overhead press','Incline bench press','Lateral raise','Triceps pushdown']],['Pull',['Deadlift','Pull-up','Barbell row','Face pull','Biceps curl']],['Legs',['Back squat','Romanian deadlift','Leg press','Leg curl','Calf raise']],['Full body',['Back squat','Bench press','Barbell row','Plank']],['Run',['Run']]];
 const kindOf=n=>Object.keys(LIB).find(k=>LIB[k].includes(n))||'weight';
 
@@ -292,6 +287,12 @@ const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
 function route(){const h=location.hash.slice(1);edit=edit&&h===edit?edit:null;if(/^s-/.test(h)){tab='history';open=h}else{tab=['history','records'].includes(h)?h:'train';open=null}render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
+/* ---------- exercise animation ---------- */
+let playing=false,mvN=null,mvT=0,mvL=0;
+function anim(n,on){if(n){mvN=n;mvT=0}playing=on;mvL=performance.now();$('d-t').textContent=on?'Tap to pause':'Tap to play';$('d-b').setAttribute('aria-label',(on?'Pause':'Play')+' the '+mvN+' animation');if(on)requestAnimationFrame(frame)}
+function frame(now){const e=$('d-s');if(!playing||!dlg.open||!e){playing=false;return}mvT+=Math.min(.1,Math.max(0,now-mvL)/1000)/(MOVES[mvN].d||2.8);mvL=now;e.firstChild.innerHTML=drawMove(mvN,mvT);requestAnimationFrame(frame)}
+dlg.addEventListener('close',()=>playing=false);
+
 /* ---------- actions ---------- */
 let tt;function toast(m,undo,pb){const t=$('toast');clearTimeout(tt);t.className=pb?'pbt':'';t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}t.hidden=false;tt=setTimeout(()=>t.hidden=true,undo?8000:5000)}
 const cur=()=>{const id=tab==='train'?live()?.id:open;return id&&{id,...structuredClone(docs[id])}};
@@ -323,10 +324,10 @@ const A={
  addex(d){const s=cur();s.ex.push(mk(d.n,d.t));save(s);dlg.close();render();const e=s.ex.at(-1);$('a-'+e.id)?.closest('article').scrollIntoView({block:'center'})},
  close:()=>dlg.close(),
  demo(d){const f=art(d.n);if(!f)return;const x=Object.values(stats().ex).find(q=>q.name.toLowerCase()===d.n.toLowerCase()),b=x?M[x.type].map(m=>stats().best[x.key+'#'+m.k]).filter(Boolean):[];
-  dlg.innerHTML=`<header><h2>${esc(d.n)}</h2><button class="soft" data-a="close">Close</button></header><button class="demo" data-a="hold" aria-label="Two positions of ${esc(d.n)}. Press to stop or start the movement."><img src="img/${f}-1.webp" alt="" width="400" height="400"><img src="img/${f}-2.webp" alt="" width="400" height="400"></button>${b.length?b.map(q=>`<div class="it"><div><b>${esc(q.m.n)}</b><small>${esc(day(q.at))}</small></div><div class="num">${esc(q.m.o(q.v))}</div></div>`).join('')+`<button class="soft" style="margin-top:16px" data-a="prog" data-k="${esc(x.key)}">See progress</button>`:'<p class="empty">Log this exercise and your bests show here.</p>'}`;dlg.showModal()},
- hold(){dlg.querySelector('.demo').classList.toggle('stop')},
+  dlg.innerHTML=`<header><h2>${esc(d.n)}</h2><button class="soft" data-a="close">Close</button></header><button class="demo" data-a="hold" id="d-b"><div id="d-s">${moveSvg(f,0,360)}</div><span id="d-t"></span></button><p style="margin-top:10px">Yellow shows what works hardest: ${MOVES[f].m.split(' ').map(q=>MUS[q]).join(', ')}.</p>${b.length?b.map(q=>`<div class="it"><div><b>${esc(q.m.n)}</b><small>${esc(day(q.at))}</small></div><div class="num">${esc(q.m.o(q.v))}</div></div>`).join('')+`<button class="soft" style="margin-top:16px" data-a="prog" data-k="${esc(x.key)}">See progress</button>`:'<p class="empty">Log this exercise and your bests show here.</p>'}`;dlg.showModal();anim(f,!matchMedia('(prefers-reduced-motion:reduce)').matches)},
+ hold(){anim(null,!playing)},
  prog(d){dlg.close();sel=d.k;met=null;if(tab==='records')render();else go('records')},sel(d){sel=d.k;met=null;render();scrollTo(0,0)},
- settings(){dlg.innerHTML=`<header><h2>Settings</h2><button class="soft" data-a="close">Close</button></header><label class="fld">Units<select id="g-u"><option value="kg">Kilograms and kilometres</option><option value="lb"${imp()?' selected':''}>Pounds and miles</option></select></label><h3>Your data</h3><p class="empty" style="margin-bottom:12px">${col?'Every change saves to your Claude account and is private to you.':'Every change saves '+(phone?'on this phone':'in this browser on this device')+'. Download a backup now and then.'}</p><div class="row"><button class="soft" data-a="csv">Download spreadsheet</button><button class="soft" data-a="json">Download backup</button><button class="soft" data-a="load">Restore backup</button><input type="file" id="g-f" accept=".json" hidden></div><p id="g-m" role="status" class="empty"></p><p class="empty" style="font-size:14px">Exercise drawings: <a style="color:var(--link)" href="https://github.com/bryllim/workout-guide">Workout Guide</a> by Bryl Lim, from <a style="color:var(--link)" href="https://github.com/everkinetic/data">Everkinetic</a> artwork, resized. Licence: <a style="color:var(--link)" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p><button class="main" data-a="install" id="g-i" hidden style="margin-top:14px">Install as app</button>`;dlg.showModal();instBtn()},
+ settings(){dlg.innerHTML=`<header><h2>Settings</h2><button class="soft" data-a="close">Close</button></header><label class="fld">Units<select id="g-u"><option value="kg">Kilograms and kilometres</option><option value="lb"${imp()?' selected':''}>Pounds and miles</option></select></label><h3>Your data</h3><p class="empty" style="margin-bottom:12px">${col?'Every change saves to your Claude account and is private to you.':'Every change saves '+(phone?'on this phone':'in this browser on this device')+'. Download a backup now and then.'}</p><div class="row"><button class="soft" data-a="csv">Download spreadsheet</button><button class="soft" data-a="json">Download backup</button><button class="soft" data-a="load">Restore backup</button><input type="file" id="g-f" accept=".json" hidden></div><p id="g-m" role="status" class="empty"></p><button class="main" data-a="install" id="g-i" hidden style="margin-top:14px">Install as app</button>`;dlg.showModal();instBtn()},
  json:()=>file('workout-backup-'+ymd(Date.now())+'.json',JSON.stringify({app:'workout-log',docs},null,1)),
  csv(){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},r=[['Date','Workout','Exercise','Set','Weight ('+W()+')','Reps','Distance ('+D()+')','Seconds','PB']];
   for(const s of all()){const p=new Set(pbs(s.id).map(e=>e.e+':'+e.i));s.ex.forEach(e=>e.sets.forEach((x,i)=>{if(x.done&&valid(e.type,x))r.push([ymd(s.start),s.name,e.name,i+1,x.w&&cut(wOut(x.w)),x.r,x.d&&cut(dOut(x.d)),x.t,p.has(e.id+':'+i)?'PB':''])}))}
