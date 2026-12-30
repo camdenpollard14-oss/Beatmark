@@ -79,7 +79,9 @@ void main(){if(flatC.a>0.){gl_FragColor=flatC;return;}vec3 c=skin;float mu=vm.y,
 float hl=hy+(rp.z>4.?(rp.z-4.)*.72:(rp.z-4.)*1.0)-smoothstep(5.2,6.6,abs(rp.x))*0.;float hair=smoothstep(-.5,.5,rp.y-hl)*(1.-step(.5,e));if(rp.y>sy&&rp.y>nk)c=mix(c,vec3(.25,.26,.29),hair);
 float ax=abs(rp.x),s=0.;if(ax<19.&&rp.y<fy+2.){float leg=ky-ax*.12;s=smoothstep(-.18,.18,rp.y-leg)*smoothstep(.18,-.18,rp.y-fy);c=mix(c,kit,s);}
 c=mix(c,mix(warm,mix(kit,hot,.62),s),m2*.95);c=mix(c,hot,m*.96);m=max(m,m2);
-c*=1.+cv*mix(mix(.62,.2,s),.62,m);
+float fib=0.;if(m>.01){float a;if(rp.y<9.){float cx=8.4+max(0.,2.7-rp.y)*.13;a=atan(rp.z-1.,ax-cx)*9.+rp.y*.10;}else if(ax>17.){vec2 d=vec2(ax-17.3,rp.y-47.8);a=atan(rp.z-1.4,(d.x+d.y)*.707)*7.;}else if(rp.z>2.&&rp.y>34.)a=atan(rp.y-46.,19.-ax)*26.;else if(rp.z>2.)a=ax*3.2;else a=atan(rp.y-49.,20.-ax)*24.;
+fib=sin(a*2.)*.6+sin(a*4.3+1.)*.4;}c*=1.+fib*.11*m*(1.-.45*s);
+c*=1.+cv*mix(mix(.74,.25,s),.76,m);
 if(e>.5)c=e>1.5?vec3(.2,.21,.23):vec3(.93);
 if(rp.y<-45.){c=mix(c,vec3(.95),smoothstep(.15,-.15,rp.y+57.));c=mix(c,vec3(.27,.29,.33),smoothstep(.15,-.15,rp.y+61.8-max(0.,rp.z-4.)*.3));c=mix(c,vec3(.95),smoothstep(.12,-.12,rp.y-so));}
 gl_FragColor=vec4(lit(c,vn,vp3,0.),1.);}`;
