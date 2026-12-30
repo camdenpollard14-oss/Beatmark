@@ -1,0 +1,84 @@
+/* ---------- accounts and friends feed (web build only, needs web/cloud.json) ---------- */
+const CLOUD=/*CLOUD*/null;
+if(CLOUD?.url&&!window.claude?.use&&!phone){
+const AK='beatmark.account';let acc=null,st=null,feed=null,more=false,err='',mode='join',loading=false,friendCode='';
+try{acc=JSON.parse(localStorage.getItem(AK)||'null')}catch{}
+const keep=a=>{acc=a;try{a?localStorage.setItem(AK,JSON.stringify(a)):localStorage.removeItem(AK)}catch{}};
+const OFF='You are offline, or the friends service is not answering. Your own log still works.';
+async function call(path,body,token){
+  let r;const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{r=await fetch(CLOUD.url+path,{method:'POST',signal:c.signal,headers:{apikey:CLOUD.key,'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token})},body:JSON.stringify(body||{})})}catch{throw Object.assign(new Error(OFF),{net:true})}finally{clearTimeout(t)}
+  const j=await r.json().catch(()=>null);if(r.ok)return j;
+  const code=j?.error_code||j?.code,known={invalid_credentials:'That email and password do not match.',user_already_exists:'That email already has an account. Choose Sign in.',email_exists:'That email already has an account. Choose Sign in.',weak_password:'Choose a longer password.',over_request_rate_limit:'Too many tries. Wait a few minutes.',email_address_invalid:'Check the email address.',signup_disabled:'New accounts are switched off right now.'};
+  throw Object.assign(new Error(known[code]||(code==='P0001'&&j.message)||(r.status>=500?OFF:'Something went wrong. Try again.')),{status:r.status})}
+const session=j=>keep({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1e3});
+let ref=null;const renew=()=>ref??=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:acc.rt}).then(session,e=>{if(!e.net&&e.status<500)out();throw e}).finally(()=>ref=null);
+const out=()=>{keep(null);st=feed=null};
+async function rpc(name,args){if(!acc)throw new Error('Sign in first.');if(acc.exp<Date.now()+6e4)await renew();
+  try{return await call('/rest/v1/rpc/bm_'+name,args,acc?.at)}catch(e){if(e.status!==401)throw e;await renew();return call('/rest/v1/rpc/bm_'+name,args,acc?.at)}}
+/* what others see: finished sets only, never notes */
+const forFriends=s=>{const ex=s.ex.map(e=>({...e,sets:doneSets(e)})).filter(e=>e.sets.length),pb=[];
+  for(const q of pbs(s.id)){const o=s.ex.find(e=>e.id===q.e),i=doneSets(o).indexOf(o.sets[q.i]);if(i>=0&&!pb.includes(q.e+':'+i))pb.push(q.e+':'+i)}return{name:s.name,start:s.start,end:s.end,ex,pb}};
+/* what arrives was written by someone else: rebuild it from known fields */
+const fromFriend=p=>{try{const b=p.body,d={id:'x',...clean('s-x',{...b,ex:b.ex.slice(0,60)})};if(!isFinite(d.start))return null;d.pb=(Array.isArray(b.pb)?b.pb:[]).map(String).slice(0,200);return{id:String(p.id),by:String(p.by),mine:!!p.mine,at:p.at,s:d}}catch{return null}};
+async function load(add){if(!acc||loading)return;loading=true;err='';
+  try{const s=await rpc('state');if(s.me){const f=await rpc('feed',{before:add&&feed?.length?feed.at(-1).at:null});more=f.length===15;const n=f.map(fromFriend).filter(Boolean);feed=add?[...feed,...n]:n}st=s}catch(e){err=e.message}
+  loading=false;if(tab==='friends'||open)lazy()}
+const fail=e=>{const o=$('q-er');if(o){o.textContent=e.message;o.hidden=false}else toast(e.message)};
+const busyBtn=async(b,f)=>{if(b)b.disabled=true;try{await f()}catch(e){fail(e)}finally{if(b)b.disabled=false}};
+const post=p=>{const s=p.s,t=sums(s),mins=s.end?Math.max(1,Math.round((s.end-s.start)/6e4)):0,g=graphData(s).sort((a,b)=>b.g.reduce((n,q)=>n+q.bars.length,0)-a.g.reduce((n,q)=>n+q.bars.length,0))[0];
+  return`<article class="post"><header><b>${p.mine?'You':'@'+esc(p.by)}</b><span>${esc(day(s.start))}</span></header><div class="board"><h3>${esc(s.name)}</h3><div class="facts">${mins?`<span><b>${mins}</b>min</span>`:''}<span><b>${t.n}</b>${t.n===1?'set':'sets'}</span>${t.v?`<span><b>${Math.round(wOut(t.v)).toLocaleString()}</b>${W()} lifted</span>`:''}${t.d?`<span><b>${cut(dOut(t.d))}</b>${D()}</span>`:''}</div>${g?`<p class="ct">${g.title}</p>${plot(g.g)}<output class="read">Tap a bar to see the set.${s.pb.length?' Yellow bars are PBs.':''}</output>`:''}</div>
+  <details><summary>Every set</summary>${s.ex.map(e=>`<p><b>${esc(e.name)}</b><br>${doneSets(e).map(x=>esc(setText(e.type,x))).join(', ')}</p>`).join('')}</details>
+  ${p.mine?'':`<button class="text bad" data-a="fReport" data-id="${esc(p.id)}">Report</button>`}</article>`};
+const er='<p class="bad" id="q-er" role="alert" hidden style="margin-bottom:12px"></p>';
+const joinBits=`<label class="fld">Invite code<input name="code" required autocomplete="off" autocapitalize="none" spellcheck="false" value=""></label><label class="fld">Username<input name="user" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or underscores" autocomplete="username" autocapitalize="none" spellcheck="false"></label>`;
+function view(){
+  if(!acc)return board(top()+'<h1>Train with friends</h1><p style="margin-top:6px">See the workouts your friends choose to share, and share yours.</p>')+`<main class="in"><section><div class="tabs" role="group" style="max-width:520px;margin:0 0 20px"><button class="soft" id="q-j" data-a="fMode" data-v="join" aria-pressed="${mode==='join'}">Join</button><button class="soft" id="q-i" data-a="fMode" data-v="in" aria-pressed="${mode==='in'}">Sign in</button></div>
+   <form data-form="${mode}" style="max-width:520px">${mode==='join'?joinBits:''}<label class="fld">Email<input name="email" type="email" required autocomplete="email"></label><label class="fld">Password<input name="pass" type="password" required minlength="${mode==='join'?10:1}" autocomplete="${mode==='join'?'new-password':'current-password'}"></label>${mode==='join'?`<label class="chk"><input type="checkbox" name="age" required><span>I am 16 or over.</span></label>`:''}${er}<button class="main" id="q-go">${mode==='join'?'Create account':'Sign in'}</button>
+   <p class="empty">${mode==='join'?'Your account keeps your email, username, friends and only the workouts you choose to share. Nobody sees your email, and your notes are never shared. You can delete it all at any time.':'Forgotten your password? Ask the person who invited you.'}</p></form></section></main>`;
+  if(!st)return board(top()+'<h1>Friends</h1>')+`<main class="in"><section><p class="empty" role="status">${err?esc(err):'Loading…'}</p>${err?'<button class="soft" style="margin-top:14px" data-a="fLoad">Try again</button> <button class="text" data-a="fOut">Sign out</button>':''}</section></main>`;
+  if(!st.me)return board(top()+'<h1>One more step</h1>')+`<main class="in"><section><form data-form="finish" style="max-width:520px">${joinBits}${er}<button class="main">Finish joining</button> <button type="button" class="text" data-a="fOut">Sign out</button></form></section></main>`;
+  const ok=st.friends.filter(f=>f.ok),ask=st.friends.filter(f=>!f.ok&&!f.mine);
+  return board(top()+`<h1>Friends</h1><div class="facts"><span>@${esc(st.me)}</span><span><b>${ok.length}</b>${ok.length===1?'friend':'friends'}</span></div>`)+`<main class="in"><section><div class="row"><button class="main" id="q-p" data-a="fPeople">Friends and account${ask.length+st.reports.length?` (${ask.length+st.reports.length})`:''}</button><button class="soft" id="q-r" data-a="fLoad">Refresh</button></div>${err?`<p class="empty" role="status">${esc(err)}</p>`:''}
+   ${feed?.length?`<div class="feed">${feed.map(post).join('')}</div>${more?'<button class="soft" style="margin-top:16px" id="q-m2" data-a="fMore">Show more</button>':''}`:`<p class="empty" style="margin-top:20px">Nothing shared yet. ${ok.length?'':'Add a friend by their username. '}To share one of yours, open it from History and choose Share with friends.</p>`}</section></main>`}
+function people(){
+  const f=st.friends,L=(h,l)=>l.length?`<h3 style="margin-top:20px">${h}</h3>${l.join('')}`:'',row=(n,b)=>`<div class="it"><div><b>@${esc(n)}</b></div><div class="row" style="flex:none">${b}</div></div>`,bt=(a,n,t,c='soft',x='')=>`<button class="${c}" data-a="${a}" data-n="${esc(n)}" ${x} aria-label="${t} ${esc(n)}">${t}</button>`;
+  dlg.innerHTML=`<header><h2>Friends and account</h2><button class="soft" data-a="close">Close</button></header><form data-form="add" class="row" style="flex-wrap:nowrap"><input name="user" required maxlength="21" placeholder="Friend’s username" aria-label="Friend’s username" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="main">Add</button></form>${er}
+  ${L('Wants to be friends',f.filter(x=>!x.ok&&!x.mine).map(x=>row(x.name,bt('fAns',x.name,'Accept','main','data-y="1"')+bt('fAns',x.name,'Decline'))))}
+  ${L('Your friends',f.filter(x=>x.ok).map(x=>row(x.name,bt('fAns',x.name,'Remove')+bt('fBlock',x.name,'Block','text bad','data-y="1"'))))}
+  ${L('Waiting for an answer',f.filter(x=>!x.ok&&x.mine).map(x=>row(x.name,bt('fAns',x.name,'Cancel'))))}
+  ${L('Blocked',st.blocked.map(n=>row(n,bt('fBlock',n,'Unblock'))))}
+  ${st.owner?`<h3 style="margin-top:20px">Invite people</h3><p class="empty" style="margin-bottom:10px">One code lets up to 5 people join and lasts 14 days.</p>${friendCode?`<p class="num" style="text-align:start;user-select:all;margin-bottom:12px">${esc(friendCode)}</p>`:''}<button class="soft" data-a="fInvite">Make an invite code</button>
+   ${L('Reported workouts',st.reports.map(r=>`<div class="it"><div><b>${esc(r.title||'Workout')} by @${esc(r.author)}</b><small>@${esc(r.by)} said: ${esc(r.reason)}</small><div class="row" style="margin-top:8px"><button class="soft" data-a="fMod" data-id="${esc(r.id)}" data-v="keep">Keep</button><button class="soft" data-a="fMod" data-id="${esc(r.id)}" data-v="post">Remove workout</button><button class="text bad" data-a="fMod" data-id="${esc(r.id)}" data-v="person">Remove person</button></div></div></div>`))}`:''}
+  <h3 style="margin-top:24px">Your account</h3><p class="empty" style="margin-bottom:10px">Signed in as @${esc(st.me)}. Your workout log stays on this device either way.</p><div class="row"><button class="soft" data-a="fOut">Sign out</button><button class="text bad" data-a="fLeave">Delete account</button></div>`;
+  if(!dlg.open)dlg.showModal()}
+const again=async()=>{loading=false;await load();if(dlg.open&&st?.me)people()};
+const act=(n,a)=>busyBtn(null,async()=>{await rpc(n,a);await again()});
+const sharedNow=id=>st?.shared?.includes(id);
+Object.assign(A,{
+ fMode(d){mode=d.v;render()},fLoad(){st||render();load()},fMore(){load(true)},fPeople(){people()},
+ fAns:d=>act('answer',{name:d.n,yes:!!d.y}),fBlock:d=>act('block',{name:d.n,on_:!!d.y}),fMod:d=>act('moderate',{report:d.id,act:d.v}),
+ fInvite:()=>busyBtn(null,async()=>{friendCode=await rpc('invite');people()}),
+ fOut(){const t=acc?.at;out();if(t)call('/auth/v1/logout',{},t).catch(()=>{});dlg.close();render()},
+ fLeave(){dlg.innerHTML=`<header><h2>Delete account?</h2><button class="soft" data-a="close">Close</button></header><p>This removes your login, friends and every workout you shared. It cannot be undone. The workouts on this device stay.</p>${er}<div class="row" style="margin-top:16px"><button class="soft bad" data-a="fGone">Delete my account</button><button class="soft" data-a="close">Keep it</button></div>`},
+ fGone:()=>busyBtn(null,async()=>{await rpc('leave');out();dlg.close();mode='join';render();toast('Account deleted.')}),
+ fReport(d){dlg.innerHTML=`<header><h2>Report this workout</h2><button class="soft" data-a="close">Close</button></header><form data-form="report" data-id="${esc(d.id)}"><label class="fld">What is wrong with it?<input name="why" required maxlength="300"></label>${er}<button class="main">Send report</button><p class="empty">It goes to Beatmark’s owner, and you will not see this workout again. To stop seeing someone, block them under Friends and account.</p></form>`;dlg.showModal()},
+ fShare:d=>busyBtn($('b-fr'),async()=>{const on=sharedNow(d.id);if(on)await rpc('unshare',{sid:d.id});else await rpc('share',{sid:d.id,body:forFriends({id:d.id,...docs[d.id]})});
+   toast(on?'Friends can no longer see this workout.':'Shared with your friends.');loading=false;await load()})});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const v=k=>f.elements[k]?.value.trim(),k=f.dataset.form,user=()=>v('user').replace(/^@/,'');
+  busyBtn(f.querySelector('button:not([type=button])'),async()=>{const o=$('q-er');if(o)o.hidden=true;
+    if(k==='add'){const r=await rpc('request',{name:user()});toast(r==='friends'?'You are now friends.':'Request sent.');return again()}
+    if(k==='report'){await rpc('report',{post:f.dataset.id,reason:v('why')});dlg.close();toast('Report sent.');return again()}
+    if(k!=='finish'){const j=await call('/auth/v1/'+(k==='in'?'token?grant_type=password':'signup'),{email:v('email'),password:f.elements.pass.value});
+      if(!j?.access_token)throw new Error('Check your email to confirm the address, then sign in.');session(j)}
+    if(k!=='in')try{await rpc('join',{code:v('code'),username:user()})}catch(x){if(k==='finish')throw x;st={me:null};render();throw x}
+    document.activeElement?.blur();st=null;loading=false;render();await load()})});
+/* a change to a shared workout reaches friends too */
+const del=A.del,edt=A.edit;
+A.del=d=>{const on=sharedNow(d.id);del(d);if(on)rpc('unshare',{sid:d.id}).then(()=>load()).catch(fail)};
+A.edit=d=>{const was=edit===d.id;edt(d);if(was&&sharedNow(d.id))rpc('share',{sid:d.id,body:forFriends({id:d.id,...docs[d.id]})}).catch(fail)};
+const nb=document.createElement('button');nb.id='n-friends';nb.dataset.a='tab';nb.dataset.v='friends';nb.textContent='Friends';document.querySelector('nav').append(nb);
+Social={view,enter:()=>load(),button:s=>st?.me?`<button class="soft" id="b-fr" data-a="fShare" data-id="${s.id}">${sharedNow(s.id)?'Stop sharing with friends':'Share with friends'}</button>`:''};
+if(acc)load();
+}
+
