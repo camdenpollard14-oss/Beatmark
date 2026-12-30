@@ -25,7 +25,7 @@ const forFriends=s=>{const ex=s.ex.map(e=>({...e,sets:doneSets(e)})).filter(e=>e
 /* what arrives was written by someone else: rebuild it from known fields */
 const fromFriend=p=>{try{const b=p.body,d={id:'x',...clean('s-x',{...b,ex:b.ex.slice(0,60)})};if(!isFinite(d.start))return null;d.pb=(Array.isArray(b.pb)?b.pb:[]).map(String).slice(0,200);return{id:String(p.id),by:String(p.by),mine:!!p.mine,at:p.at,s:d}}catch{return null}};
 async function load(add){if(!acc||loading)return;loading=true;err='';
-  try{const s=await rpc('state');if(s.me){const f=await rpc('feed',{before:add&&feed?.length?feed.at(-1).at:null});more=f.length===15;const n=f.map(fromFriend).filter(Boolean);feed=add?[...feed,...n]:n}st=s}catch(e){err=e.message}
+  try{const s=await rpc('state');if(s.me){const f=await rpc('feed',{before:add&&feed?.length?feed.at(-1).at:null});more=f.length===15;const n=f.map(fromFriend).filter(Boolean);feed=add?[...feed,...n]:n}st=s;if(s.me&&!add)checkBackup()}catch(e){err=e.message}
   loading=false;if(tab==='friends'||open)lazy()}
 const fail=e=>{const o=$('q-er');if(o){o.textContent=e.message;o.hidden=false}else toast(e.message)};
 const busyBtn=async(b,f)=>{if(b)b.disabled=true;try{await f()}catch(e){fail(e)}finally{if(b)b.disabled=false}};
@@ -42,7 +42,7 @@ function view(){
   if(!acc&&(mode==='reset'||mode==='code'))return resetView();
   if(!acc)return board(top()+'<h1>Train with friends</h1><p style="margin-top:6px">See the workouts your friends choose to share, and share yours.</p>')+`<main class="in"><section><div class="tabs" role="group" style="max-width:520px;margin:0 0 20px"><button class="soft" id="q-j" data-a="fMode" data-v="join" aria-pressed="${mode==='join'}">Join</button><button class="soft" id="q-i" data-a="fMode" data-v="in" aria-pressed="${mode==='in'}">Sign in</button></div>
    <form data-form="${mode}" style="max-width:520px">${mode==='join'?joinBits:''}<label class="fld">Email<input name="email" type="email" required autocomplete="email"></label><label class="fld">Password<input name="pass" type="password" required minlength="${mode==='join'?10:1}" autocomplete="${mode==='join'?'new-password':'current-password'}"></label>${mode==='join'?`<label class="chk"><input type="checkbox" name="age" required><span>I am 16 or over.</span></label>`:''}${mode==='join'?pn:''}${er}<button class="main" id="q-go">${mode==='join'?'Create account':'Sign in'}</button>
-   <p class="empty">${mode==='join'?'Your account keeps your email, username, friends and only the workouts you choose to share. Only Beatmark’s owner can see your email, and your notes are never shared. You can delete it all at any time.':''}</p>${mode==='in'?'<button type="button" class="text" id="q-f" data-a="fMode" data-v="reset" style="padding:0">Forgotten your password?</button>':''}</form></section></main>`;
+   <p class="empty">${mode==='join'?'Your account keeps your email, username, friends and only the workouts you choose to share. Only Beatmark’s owner can see your email, and your notes are never shared. Online backup is off unless you turn it on. You can delete it all at any time.':''}</p>${mode==='in'?'<button type="button" class="text" id="q-f" data-a="fMode" data-v="reset" style="padding:0">Forgotten your password?</button>':''}</form></section></main>`;
   if(!st)return board(top()+'<h1>Friends</h1>')+`<main class="in"><section><p class="empty" role="status">${err?esc(err):'Loading…'}</p>${err?'<button class="soft" style="margin-top:14px" data-a="fLoad">Try again</button> <button class="text" data-a="fOut">Sign out</button>':''}</section></main>`;
   if(!st.me)return board(top()+'<h1>One more step</h1>')+`<main class="in"><section><form data-form="finish" style="max-width:520px">${joinBits}${pn}${er}<button class="main">Finish joining</button> <button type="button" class="text" data-a="fOut">Sign out</button></form></section></main>`;
   const ok=st.friends.filter(f=>f.ok),ask=st.friends.filter(f=>!f.ok&&!f.mine);
@@ -66,9 +66,9 @@ Object.assign(A,{
  fMode(d){if(d.v==='in')pending();mode=d.v;render()},fLoad(){st||render();load()},fMore(){load(true)},fPeople(){people()},
  fAns:d=>act('answer',{name:d.n,yes:!!d.y}),fBlock:d=>act('block',{name:d.n,on_:!!d.y}),fMod:d=>act('moderate',{report:d.id,act:d.v}),
  fInvite:()=>busyBtn(null,async()=>{friendCode=await rpc('invite');people()}),
- fOut(){const t=acc?.at;out();if(t)call('/auth/v1/logout',{},t).catch(()=>{});dlg.close();render()},
+ fOut(){const t=acc?.at;link(null);srv=null;out();if(t)call('/auth/v1/logout',{},t).catch(()=>{});dlg.close();render()},
  fLeave(){dlg.innerHTML=`<header><h2>Delete account?</h2><button class="soft" data-a="close">Close</button></header><p>This removes your login, friends and every workout you shared. It cannot be undone. The workouts on this device stay.</p>${er}<div class="row" style="margin-top:16px"><button class="soft bad" data-a="fGone">Delete my account</button><button class="soft" data-a="close">Keep it</button></div>`},
- fGone:()=>busyBtn(null,async()=>{await rpc('leave');out();dlg.close();mode='join';render();toast('Account deleted.')}),
+ fGone:()=>busyBtn(null,async()=>{await rpc('leave');link(null);srv=null;out();dlg.close();mode='join';render();toast('Account deleted.')}),
  fReport(d){dlg.innerHTML=`<header><h2>Report this workout</h2><button class="soft" data-a="close">Close</button></header><form data-form="report" data-id="${esc(d.id)}"><label class="fld">What is wrong with it?<input name="why" required maxlength="300"></label>${er}<button class="main">Send report</button><p class="empty">It goes to Beatmark’s owner, and you will not see this workout again. To stop seeing someone, block them under Friends and account.</p></form>`;dlg.showModal()},
  fShare:d=>busyBtn($('b-fr'),async()=>{const on=sharedNow(d.id);if(on)await rpc('unshare',{sid:d.id});else await rpc('share',{sid:d.id,body:forFriends({id:d.id,...docs[d.id]})});
    toast(on?'Friends can no longer see this workout.':'Shared with your friends.');loading=false;await load()})});
@@ -84,13 +84,46 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');i
     else if(k!=='finish'){const j=await call('/auth/v1/'+(k==='in'?'token?grant_type=password':'signup'),{email:v('email'),password:f.elements.pass.value});
       if(!j?.access_token)throw new Error('Check your email to confirm the address, then sign in.');session(j)}
     if(k!=='in'&&k!=='code')try{await rpc('join',{code:v('code'),username:user()})}catch(x){if(k==='finish')throw x;st={me:null};render();throw x}
-    document.activeElement?.blur();st=null;loading=false;render();await load()})});
+    document.activeElement?.blur();offered=true;st=null;loading=false;render();await load()})});
+/* ---------- online backup: off until turned on, newest change to each workout wins ---------- */
+const BK='beatmark.backup';let bk=null,srv=null,bErr='',bBusy=false,bT=0,stuck=0,offered=false;
+try{bk=JSON.parse(localStorage.getItem(BK)||'null')}catch{}
+const link=v=>{bk=v;bErr='';try{v?localStorage.setItem(BK,JSON.stringify(v)):localStorage.removeItem(BK)}catch{}status()};
+const waiting=()=>Object.keys(dirty).filter(id=>docs[id]);
+async function pull(){let r;do{r=await rpc('backup_pull',{gen:bk.gen,after:bk.cur});let ch=false;
+  for(const q of r.docs)if(take(q.id,q.doc))ch=true;
+  if(ch){cache=null;local();lazy()}link({...bk,cur:r.cursor})}while(r.more)}
+async function push(){for(let ids;(ids=waiting().slice(0,40)).length;){const sent=ids.map(id=>[id,docs[id].u]),bad=await rpc('backup_push',{gen:bk.gen,docs:ids.map(id=>({id,doc:docs[id]}))});stuck+=bad.length;
+  for(const[id,u]of sent)if(dirty[id]===undefined||docs[id]?.u===u)delete dirty[id];local()}}
+async function sync(fetchToo){
+  if(!bk||!acc)return status();if(bBusy)return;bBusy=true;status();
+  try{if(fetchToo)await pull();await push();bErr='';link({...bk,ok:Date.now()})}
+  catch(e){if(e.message==='backup_off'){link(null);srv={};toast('Online backup was turned off on another device.')}else{bErr=e.message;clearTimeout(bT);bT=setTimeout(()=>sync(true),60000)}}
+  finally{bBusy=false;status()}
+  if(bk&&!bErr&&waiting().length){clearTimeout(bT);bT=setTimeout(sync,3000)}}
+/* joining a device to a backup merges both, so it only ever happens when the person asks */
+async function joinBackup(gen){link({gen,cur:0});stuck=0;for(const id in docs)dirty[id]=docs[id].u;local();await sync(true);if(bErr)throw new Error(bErr)}
+async function checkBackup(){try{srv=await rpc('backup_state')}catch(e){if(e.status===404)srv=null;return}
+  if(bk&&bk.gen!==srv.gen)link(null);
+  if(bk)sync(true);else if(srv.gen&&offered&&!dlg.open){offered=false;A.bAsk()}offered=false}
+const keepBits=`<p class="empty">Your workouts, notes and settings are stored with Supabase. Friends cannot see them. Beatmark’s owner could, but only looks if you ask for help. <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--link)">Privacy notice</a></p>`;
+const backupSettings=()=>`<h3>Online backup</h3>${!acc||!st?.me?`<p class="empty" style="margin-bottom:22px">${bk?'Paused because you are signed out. Sign in under Friends to carry on.':'Join or sign in under Friends to keep a copy of your workouts online.'}</p>`:!srv?'<p class="empty" style="margin-bottom:22px">Not available right now.</p>':bk?`<p class="empty">On. ${bErr?esc(bErr)+' It will try again by itself.':waiting().length?'Some changes are still waiting to be backed up.':'Everything is backed up'+(bk.ok?', '+new Date(bk.ok).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'')+'.'}${stuck?' '+pl(stuck,'workout')+' could not be backed up because it is too big.':''}</p><div class="row" style="margin:10px 0 22px"><button class="soft" data-a="bNow">Back up now</button><button class="text bad" data-a="bOff">Turn off</button></div>`:`<p class="empty">${srv.gen?`Your account has a backup with ${pl(srv.count,'workout')}, but this device is not using it.`:'Off. Turn it on to get your workouts back if you lose or change your phone.'}</p><button class="soft" style="margin:10px 0 22px" data-a="bAsk">${srv.gen?'Use my backup on this device':'Turn on online backup'}</button>`}`;
+const head=t=>`<header><h2>${t}</h2><button class="soft" data-a="close">Close</button></header>`,openDlg=()=>{if(!dlg.open)dlg.showModal()};
+Object.assign(A,{
+ bAsk(){const n=all().length;dlg.innerHTML=srv.gen?`${head('Get your workouts back?')}<p>Your online backup has ${pl(srv.count,'workout')}.${n?` The ${pl(n,'workout')} already on this device will be added to it, so only do this if they are yours.`:''}</p>${er}<div class="row" style="margin-top:16px"><button class="main" data-a="bGo">Use my backup here</button><button class="soft" data-a="close">Not now</button></div>`
+   :`${head('Turn on online backup?')}<p>Every change is copied to your account. Sign in on another phone to get it all back.${n?` The ${pl(n,'workout')} on this device will be added, so only do this if they are yours.`:''}</p>${keepBits}${er}<div class="row" style="margin-top:16px"><button class="main" data-a="bGo">Turn on</button><button class="soft" data-a="close">Not now</button></div>`;openDlg()},
+ bGo:()=>busyBtn(dlg.querySelector('[data-a=bGo]'),async()=>{const g=srv.gen||await rpc('backup_on');await joinBackup(g);srv=await rpc('backup_state');dlg.close();render();toast(`Online backup is on, with ${pl(srv.count,'workout')}.`)}),
+ bNow:()=>busyBtn(dlg.querySelector('[data-a=bNow]'),async()=>{await sync(true);A.settings()}),
+ bOff(){dlg.innerHTML=`${head('Turn off online backup?')}<p>This deletes the online copy for all your devices. The workouts on this device stay.</p>${er}<div class="row" style="margin-top:16px"><button class="soft bad" data-a="bGone">Turn off and delete copy</button><button class="soft" data-a="close">Keep it on</button></div>`;openDlg()},
+ bGone:()=>busyBtn(dlg.querySelector('[data-a=bGone]'),async()=>{await rpc('backup_off');link(null);srv={};dlg.close();toast('Online backup is off and the copy is deleted.')})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true)});
+const later=()=>{if(!bk)return;clearTimeout(bT);if(document.hidden)sync();else bT=setTimeout(sync,1200)};
 /* a change to a shared workout reaches friends too */
 const del=A.del,edt=A.edit;
 A.del=d=>{const on=sharedNow(d.id);del(d);if(on)rpc('unshare',{sid:d.id}).then(()=>load()).catch(fail)};
 A.edit=d=>{const was=edit===d.id;edt(d);if(was&&sharedNow(d.id))rpc('share',{sid:d.id,body:forFriends({id:d.id,...docs[d.id]})}).catch(fail)};
 const nb=document.createElement('button');nb.id='n-friends';nb.dataset.a='tab';nb.dataset.v='friends';nb.textContent='Friends';document.querySelector('nav').append(nb);
-Social={view,enter:()=>load(),button:s=>st?.me?`<button class="soft" id="b-fr" data-a="fShare" data-id="${s.id}">${sharedNow(s.id)?'Stop sharing with friends':'Share with friends'}</button>`:''};
+Social={flush:later,settings:backupSettings,status:()=>!bk?'':!acc?'Sign in to back up':bErr?'Saved here, will back up later':waiting().length||bBusy?'Backing up…':'Backed up',view,enter:()=>load(),button:s=>st?.me?`<button class="soft" id="b-fr" data-a="fShare" data-id="${s.id}">${sharedNow(s.id)?'Stop sharing with friends':'Share with friends'}</button>`:''};
 if(acc)load();
 }
 
