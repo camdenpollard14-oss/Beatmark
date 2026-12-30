@@ -1,15 +1,18 @@
 /* ---------- accounts and friends feed (web build only, needs web/cloud.json) ---------- */
 const CLOUD=/*CLOUD*/null;
 if(CLOUD?.url&&!window.claude?.use&&!phone){
-const AK='beatmark.account';let acc=null,st=null,feed=null,more=false,err='',mode='join',loading=false,friendCode='';
+const AK='beatmark.account';let acc=null,st=null,feed=null,more=false,err='',mode='join',loading=false,friendCode='',half=null;
+/* a reset survives leaving the app to read the email */
+const RK='beatmark.reset';let mail='';try{const q=JSON.parse(localStorage.getItem(RK)||'null');if(q&&Date.now()-q.at<36e5){mail=String(q.mail);mode='code'}}catch{}
+const pending=m=>{mail=m||'';half=null;try{m?localStorage.setItem(RK,JSON.stringify({mail:m,at:Date.now()})):localStorage.removeItem(RK)}catch{}};
 try{acc=JSON.parse(localStorage.getItem(AK)||'null')}catch{}
 const keep=a=>{acc=a;try{a?localStorage.setItem(AK,JSON.stringify(a)):localStorage.removeItem(AK)}catch{}};
 const OFF='You are offline, or the friends service is not answering. Your own log still works.';
-async function call(path,body,token){
+async function call(path,body,token,method='POST'){
   let r;const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
-  try{r=await fetch(CLOUD.url+path,{method:'POST',signal:c.signal,headers:{apikey:CLOUD.key,'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token})},body:JSON.stringify(body||{})})}catch{throw Object.assign(new Error(OFF),{net:true})}finally{clearTimeout(t)}
+  try{r=await fetch(CLOUD.url+path,{method,signal:c.signal,headers:{apikey:CLOUD.key,'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token})},body:JSON.stringify(body||{})})}catch{throw Object.assign(new Error(OFF),{net:true})}finally{clearTimeout(t)}
   const j=await r.json().catch(()=>null);if(r.ok)return j;
-  const code=j?.error_code||j?.code,known={invalid_credentials:'That email and password do not match.',user_already_exists:'That email already has an account. Choose Sign in.',email_exists:'That email already has an account. Choose Sign in.',weak_password:'Choose a longer password.',over_request_rate_limit:'Too many tries. Wait a few minutes.',email_address_invalid:'Check the email address.',signup_disabled:'New accounts are switched off right now.'};
+  const code=j?.error_code||j?.code,known={invalid_credentials:'That email and password do not match.',user_already_exists:'That email already has an account. Choose Sign in.',email_exists:'That email already has an account. Choose Sign in.',weak_password:'Choose a longer password.',over_request_rate_limit:'Too many tries. Wait a few minutes.',email_address_invalid:'Check the email address.',otp_expired:'That code is wrong or has run out. Check it, or ask for a new one.',otp_disabled:'That code is wrong or has run out.',same_password:'That is your old password. Choose a new one.',over_email_send_rate_limit:'A code was sent a moment ago. Wait a minute, then try again.',email_address_not_authorized:'Reset emails are not set up yet. Ask the person who invited you.',signup_disabled:'New accounts are switched off right now.'};
   throw Object.assign(new Error(known[code]||(code==='P0001'&&j.message)||(r.status>=500?OFF:'Something went wrong. Try again.')),{status:r.status})}
 const session=j=>keep({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1e3});
 let ref=null;const renew=()=>ref??=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:acc.rt}).then(session,e=>{if(!e.net&&e.status<500)out();throw e}).finally(()=>ref=null);
@@ -33,10 +36,13 @@ const post=p=>{const s=p.s,t=sums(s),mins=s.end?Math.max(1,Math.round((s.end-s.s
 const pn='<p style="margin-bottom:12px"><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--link);display:inline-block;padding:10px 0">Read the privacy notice</a></p>';
 const er='<p class="bad" id="q-er" role="alert" hidden style="margin-bottom:12px"></p>';
 const joinBits=`<label class="fld">Invite code<input name="code" required autocomplete="off" autocapitalize="none" spellcheck="false" value=""></label><label class="fld">Username<input name="user" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or underscores" autocomplete="username" autocapitalize="none" spellcheck="false"></label>`;
+function resetView(){const c=mode==='code';
+  return board(top()+`<h1>${c?'Choose a new password':'Forgotten password'}</h1><p style="margin-top:6px">${c?`If ${esc(mail)} has an account, a code is on its way. Check your spam folder too.`:'We will email you a code to set a new one.'}</p>`)+`<main class="in"><section><form data-form="${mode}" style="max-width:520px">${c?`<input type="hidden" autocomplete="username" value="${esc(mail)}"><label class="fld">Code from the email<input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" title="The numbers from the email"></label><label class="fld">New password<input name="pass" type="password" required minlength="10" autocomplete="new-password"></label>`:`<label class="fld">Email<input name="email" type="email" required autocomplete="email" value="${esc(mail)}"></label>`}${er}<button class="main" id="q-go">${c?'Save new password':'Email me a code'}</button> <button type="button" class="text" data-a="fMode" data-v="${c?'reset':'in'}">${c?'Send a new code':'Back to sign in'}</button>${c?' <button type="button" class="text" data-a="fMode" data-v="in">Cancel</button>':''}</form></section></main>`}
 function view(){
+  if(!acc&&(mode==='reset'||mode==='code'))return resetView();
   if(!acc)return board(top()+'<h1>Train with friends</h1><p style="margin-top:6px">See the workouts your friends choose to share, and share yours.</p>')+`<main class="in"><section><div class="tabs" role="group" style="max-width:520px;margin:0 0 20px"><button class="soft" id="q-j" data-a="fMode" data-v="join" aria-pressed="${mode==='join'}">Join</button><button class="soft" id="q-i" data-a="fMode" data-v="in" aria-pressed="${mode==='in'}">Sign in</button></div>
    <form data-form="${mode}" style="max-width:520px">${mode==='join'?joinBits:''}<label class="fld">Email<input name="email" type="email" required autocomplete="email"></label><label class="fld">Password<input name="pass" type="password" required minlength="${mode==='join'?10:1}" autocomplete="${mode==='join'?'new-password':'current-password'}"></label>${mode==='join'?`<label class="chk"><input type="checkbox" name="age" required><span>I am 16 or over.</span></label>`:''}${mode==='join'?pn:''}${er}<button class="main" id="q-go">${mode==='join'?'Create account':'Sign in'}</button>
-   <p class="empty">${mode==='join'?'Your account keeps your email, username, friends and only the workouts you choose to share. Only Beatmark’s owner can see your email, and your notes are never shared. You can delete it all at any time.':'Forgotten your password? Ask the person who invited you.'}</p></form></section></main>`;
+   <p class="empty">${mode==='join'?'Your account keeps your email, username, friends and only the workouts you choose to share. Only Beatmark’s owner can see your email, and your notes are never shared. You can delete it all at any time.':''}</p>${mode==='in'?'<button type="button" class="text" id="q-f" data-a="fMode" data-v="reset" style="padding:0">Forgotten your password?</button>':''}</form></section></main>`;
   if(!st)return board(top()+'<h1>Friends</h1>')+`<main class="in"><section><p class="empty" role="status">${err?esc(err):'Loading…'}</p>${err?'<button class="soft" style="margin-top:14px" data-a="fLoad">Try again</button> <button class="text" data-a="fOut">Sign out</button>':''}</section></main>`;
   if(!st.me)return board(top()+'<h1>One more step</h1>')+`<main class="in"><section><form data-form="finish" style="max-width:520px">${joinBits}${pn}${er}<button class="main">Finish joining</button> <button type="button" class="text" data-a="fOut">Sign out</button></form></section></main>`;
   const ok=st.friends.filter(f=>f.ok),ask=st.friends.filter(f=>!f.ok&&!f.mine);
@@ -57,7 +63,7 @@ const again=async()=>{loading=false;await load();if(dlg.open&&st?.me)people()};
 const act=(n,a)=>busyBtn(null,async()=>{await rpc(n,a);await again()});
 const sharedNow=id=>st?.shared?.includes(id);
 Object.assign(A,{
- fMode(d){mode=d.v;render()},fLoad(){st||render();load()},fMore(){load(true)},fPeople(){people()},
+ fMode(d){if(d.v==='in')pending();mode=d.v;render()},fLoad(){st||render();load()},fMore(){load(true)},fPeople(){people()},
  fAns:d=>act('answer',{name:d.n,yes:!!d.y}),fBlock:d=>act('block',{name:d.n,on_:!!d.y}),fMod:d=>act('moderate',{report:d.id,act:d.v}),
  fInvite:()=>busyBtn(null,async()=>{friendCode=await rpc('invite');people()}),
  fOut(){const t=acc?.at;out();if(t)call('/auth/v1/logout',{},t).catch(()=>{});dlg.close();render()},
@@ -70,9 +76,14 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');i
   busyBtn(f.querySelector('button:not([type=button])'),async()=>{const o=$('q-er');if(o)o.hidden=true;
     if(k==='add'){const r=await rpc('request',{name:user()});toast(r==='friends'?'You are now friends.':'Request sent.');return again()}
     if(k==='report'){await rpc('report',{post:f.dataset.id,reason:v('why')});dlg.close();toast('Report sent.');return again()}
-    if(k!=='finish'){const j=await call('/auth/v1/'+(k==='in'?'token?grant_type=password':'signup'),{email:v('email'),password:f.elements.pass.value});
+    if(k==='reset'){const m=v('email');await call('/auth/v1/recover',{email:m});pending(m);mode='code';return render()}
+    if(k==='code'){ /* the code works once: keep what it unlocked if the new password is refused */
+      half??=await call('/auth/v1/verify',{type:'recovery',email:mail,token:v('otp').replace(/\s/g,'')});
+      await call('/auth/v1/user',{password:f.elements.pass.value},half.access_token,'PUT');
+      session(half);pending();mode='in';call('/auth/v1/logout?scope=others',{},acc.at).catch(()=>{});toast('Password changed. You are signed in.')}
+    else if(k!=='finish'){const j=await call('/auth/v1/'+(k==='in'?'token?grant_type=password':'signup'),{email:v('email'),password:f.elements.pass.value});
       if(!j?.access_token)throw new Error('Check your email to confirm the address, then sign in.');session(j)}
-    if(k!=='in')try{await rpc('join',{code:v('code'),username:user()})}catch(x){if(k==='finish')throw x;st={me:null};render();throw x}
+    if(k!=='in'&&k!=='code')try{await rpc('join',{code:v('code'),username:user()})}catch(x){if(k==='finish')throw x;st={me:null};render();throw x}
     document.activeElement?.blur();st=null;loading=false;render();await load()})});
 /* a change to a shared workout reaches friends too */
 const del=A.del,edt=A.edit;
