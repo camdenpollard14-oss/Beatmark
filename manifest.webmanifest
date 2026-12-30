@@ -3,6 +3,79 @@
  "name": "Beatmark",
  "short_name": "Beatmark",
  "description": "Log sets, see each session as a graph, and keep every PB.",
+ "lang": "en-GB",
+ "dir": "ltr",
+ "categories": [
+  "health",
+  "fitness",
+  "sports"
+ ],
+ "prefer_related_applications": false,
+ "shortcuts": [
+  {
+   "name": "Start a workout",
+   "url": "./#train",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Workout history",
+   "url": "./#history",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "My PBs",
+   "url": "./#records",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "screens/1-workout.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Log sets and see the graph as you train"
+  },
+  {
+   "src": "screens/2-graph.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Every workout becomes a graph"
+  },
+  {
+   "src": "screens/3-pbs.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Every personal best, with progress charts"
+  },
+  {
+   "src": "screens/4-exercise.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Animated guides for every built-in exercise"
+  }
+ ],
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
