@@ -12,6 +12,8 @@ const walk=[{F:[118,171],F2:[80,168],a:-12,a2:34,H:[88,102],H2:[116,98]},{F:[100
 const mill=[['r',40,177,124,7],['l',[158,178],[166,84],5],['l',[166,84],[150,80],5]];
 const circ=(cx,cy,r,f)=>[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3;return f([cx+r*Math.cos(a),cy+r*Math.sin(a)],[cx-r*Math.cos(a),cy-r*Math.sin(a)],a)});
 const hang={y:112,F:[7,182]},rail=[['l',[40,14],[160,14],6]];
+const bike=q=>circ(94,150,14,(a,b,w)=>({h:[70,94],t:26,F:[a[0]-5,a[1]-4],F2:[b[0]-5,b[1]-4],n:-14,...q(w)}));
+const bikeX=[['l',[68,106],[78,176],6],['l',[58,105],[80,105],7],['l',[40,176],[166,176],6],['l',[72,150],[134,150],5],['l',[134,150],[128,92],6],['l',[94,150],['A',5,4],4]];
 self.MOVES={
 'Bench press':{z:[14,22,165],m:'chest tris delts',p:[{...lie,H:[74,69]},{...lie,H:[86,102]}],x:[bench,...legsB,bar]},
 'Dumbbell bench press':{z:[14,22,165],m:'chest tris delts',p:[{...lie,H:[72,69]},{...lie,H:[84,106]}],x:[bench,...legsB,db]},
@@ -53,6 +55,18 @@ self.MOVES={
 'Box jump':{d:4,m:'quads glutes calves',p:[{h:[58,99],t:0,F:[58,172],H:[60,104]},{h:[42,132],t:40,F:[60,172],H:[34,112]},{h:[78,72],t:10,F:[88,128],a:20,H:[108,34]},{h:[110,104],t:32,F:[128,134],H:[146,92]},{h:[126,61],t:0,F:[128,134],H:[130,66]},{h:[90,84],t:10,F:[78,146],a:30,H:[100,84]}],x:[['r',106,142,54,36]]},
 'Run':{c:1,d:.95,m:'quads hams calves',p:run,x:[]},
 'Treadmill':{c:1,d:1.05,m:'quads hams calves',p:run,x:mill},
+'Sprint':{c:1,d:.62,m:'quads hams glutes calves',p:run.map(q=>({...q,t:22,n:-12,H:[q.H[0]+10,q.H[1]-2],H2:[q.H2[0]+10,q.H2[1]-2]})),x:[]},
+'Hike':{c:1,d:1.7,m:'quads glutes calves',p:walk.map(q=>({...q,t:11,n:-8,H:[q.H[0]+6,q.H[1]],H2:[q.H2[0]+6,q.H2[1]]})),x:[['r',['S',-30,2],19,32]]},
+'Incline walk':{c:1,d:1.5,m:'glutes hams calves',p:walk.map(q=>({...q,h:[q.h[0],q.h[1]-3],t:10,n:-6,F:[q.F[0],q.F[1]-3-(q.F[0]-100)*.2],F2:[q.F2[0],q.F2[1]-3-(q.F2[0]-100)*.2],a:q.a-10,a2:q.a2-10,H:[q.H[0]+6,q.H[1]-3],H2:[q.H2[0]+6,q.H2[1]-3]})),x:[['l',[40,188],[166,163],7],['l',[156,176],[166,72],5],['l',[166,72],[150,68],5]]},
+'Exercise bike':{c:1,d:1.2,m:'quads hams calves',p:bike(()=>({H:[126,88]})),x:[...bikeX,['ring',[136,150],20],['l',[128,92],[120,88],5]]},
+'Air bike':{c:1,d:1.1,m:'quads hams delts',p:bike(w=>({H:[124-11*Math.cos(w),80],H2:[124+11*Math.cos(w),80]})),x:[...bikeX,['ring',[142,146],27],['ring',[142,146],9],['l',['H',0,-5],[128,146],5],['l',['I',0,-5],[128,146],4]]},
+'Ski erg':{d:2,m:'back tris abs',p:[{h:[86,99],t:4,F:[90,172],H:[114,26],H2:[118,28]},{h:[68,116],t:46,F:[90,172],H:[92,122],H2:[96,122],n:-18}],x:[['l',[164,176],[164,2],8],['l',[164,4],[146,4],6],['ring',[164,26],13],['l',[146,4],['H',0,0],3]]},
+'Stair climber':{d:1.5,m:'quads glutes calves',p:[{h:[90,84],t:9,F:[106,134],F2:[96,158],a:0,H:[126,76]},{h:[90,84],t:9,F:[96,158],F2:[106,134],a:0,H:[126,76]}],x:[['l',[60,176],[166,176],6],['l',[150,176],[136,66],6],['l',[138,78],[118,78],5],['l',['A',-10,8],['A',18,8],6],['l',['B',-10,8],['B',18,8],5],['l',['A',18,8],[147,152],4],['l',['B',18,8],[147,152],4]]},
+'Jumping jacks':{v:'f',c:1,d:1.2,m:'calves delts quads',p:[{y:99,H:[25,103],F:[7,172]},{y:91,H:[65,60],F:[18,162]},{y:103,H:[24,8],F:[33,172]},{y:91,H:[65,60],F:[18,162]}],x:[]},
+'High knees':{d:.75,m:'quads abs calves',p:[{h:[98,97],t:2,F:[100,170],F2:[122,128],a:8,a2:24,H:[118,74],H2:[86,92]},{h:[98,97],t:2,F:[122,128],F2:[100,170],a:24,a2:8,H:[86,92],H2:[118,74]}],x:[]},
+'Mountain climber':{z:[0,30,170],d:.9,m:'abs quads delts',p:[{h:[90,136],t:76,F:[24,168],F2:[92,164],a:88,a2:60,H:[134,174],n:-12},{h:[90,136],t:76,F:[92,164],F2:[24,168],a:60,a2:88,H:[134,174],n:-12}],x:[]},
+'Battle ropes':{d:.7,m:'delts back abs',p:[{h:[52,116],t:26,F:[62,172],F2:[44,172],H:[104,74],H2:[102,112],n:-10},{h:[52,116],t:26,F:[62,172],F2:[44,172],H:[102,112],H2:[104,74],n:-10}],x:[['whip','I',.5],['whip','H',0]]},
+'Shadow boxing':{d:1.1,m:'delts tris abs',p:[{h:[88,101],t:8,F:[106,172],F2:[70,170],a2:30,H:[142,56],H2:[108,54]},{h:[91,101],t:12,F:[106,172],F2:[70,168],a2:45,H:[112,54],H2:[146,58]}],x:[['c',['I',3,0],7.5],['c',['H',3,0],7.5]]},
 'Walk':{c:1,d:1.5,m:'quads hams calves',p:walk,x:[]},
 'Cycle':{c:1,d:1.3,m:'quads hams calves',p:circ(98,148,14,(a,b)=>({h:[72,92],t:42,F:[a[0]-5,a[1]-4],F2:[b[0]-5,b[1]-4],H:[136,90],n:-22})),x:[['l',[70,104],[98,148],5],['l',[98,148],[134,98],5],['l',[98,148],[150,150],5],['l',[134,98],[150,150],5],['l',[60,103],[82,103],7],['l',[132,94],[142,94],5],['ring',[150,152],24],['ring',[46,152],24],['l',[98,148],[46,152],5],['l',[70,104],[46,152],4],['l',[98,148],['A',5,4],4]]},
 'Row erg':{d:2.6,m:'back quads',p:[{h:[78,146],t:26,F:[134,152],a:-46,H:[130,118]},{h:[62,146],t:4,F:[134,152],a:-46,H:[112,118]},{h:[62,146],t:-20,F:[134,152],a:-46,H:[72,124]},{h:[62,146],t:4,F:[134,152],a:-46,H:[112,118]}],x:[['l',[24,164],[150,164],5],['l',[30,164],[30,176],5],['r',['P',-13,10],26,6],['l',[136,146],[144,164],6],['ring',[164,144],20],['l',[156,128],['H',0,0],3],['l',['H',0,-6],['H',0,6],5]]},
@@ -76,7 +90,7 @@ function poseAt(m,t){
   const full=q=>{const o={...q};for(const k in KEYS)o[k]??=KEYS[k];if(m.v==='f'&&!q.F)o.F=[9,172];o.H2??=m.v==='f'?o.H:[o.H[0]+(o.r?0:4),o.H[1]-1];o.F2??=[o.F[0]+5,o.F[1]-1.5];o.a2??=o.a;return o};
   const a=full(A),b=full(B),o={r:a.r,e:a.e??1,k:a.k??-1,sit:a.sit,i};
   if(m.c){const z=full(P[(i+n-1)%n]),w=full(P[(i+2)%n]),cr=(p,q,r,s)=>.5*(2*q+(r-p)*fr+(2*p-5*q+4*r-s)*fr*fr+(3*q-p-3*r+s)*fr**3);
-    for(const k of['h','H','H2','F','F2'])o[k]=[0,1].map(j=>cr(z[k][j],a[k][j],b[k][j],w[k][j]));for(const k of['t','a','a2','n'])o[k]=cr(z[k],a[k],b[k],w[k])}
+    for(const k of['h','H','H2','F','F2'])o[k]=[0,1].map(j=>cr(z[k][j],a[k][j],b[k][j],w[k][j]));for(const k of['t','a','a2','n','y','u','up'])o[k]=cr(z[k],a[k],b[k],w[k])}
   else{const s=Math.min(1,Math.max(0,(fr-.08)/.84)),k=(1-Math.cos(Math.PI*s))/2;for(const q of['h','H','H2','F','F2'])o[q]=[mix(a[q][0],b[q][0],k),mix(a[q][1],b[q][1],k)];for(const q of['t','a','a2','n','y','u','up'])o[q]=mix(a[q],b[q],k);if((b.e??1)!==o.e&&k>.5)o.e=b.e??1}
   o.x=x;return o}
 function props(m,J,t,late){return m.x.map(p=>{const at=q=>typeof q==='string'?J[q]:typeof q[0]==='string'?[J[q[0]][0]+q[1],J[q[0]][1]+q[2]]:q,k=p[0],held=/^(bar|db|vdb|kb|bbar|fdb|lat|rope)$/.test(k);if(held!==late)return'';
@@ -86,6 +100,7 @@ function props(m,J,t,late){return m.x.map(p=>{const at=q=>typeof q==='string'?J[
   if(k==='c')return dot(at(p[1]),p[2],G);
   if(k==='ring')return dot(p[1],p[2],'none',` stroke="${G}" stroke-width="4"`);
   if(k==='wave')return[0,1].map(r=>`<path d="M-20 ${p[1]+26+r*16}${[...Array(7)].map((_,i)=>`q10 ${i%2?7:-7} 20 0 t20 0`).join('')}" fill="none" stroke="${G}" stroke-width="4" opacity="${r?.45:.9}"/>`).join('');
+  if(k==='whip'){const q=J[p[1]],n=24;let d='';for(let i=0;i<=n;i++){const z=i/n,e=Math.min(1,z*5)*(1-z);d+=(i?'L':'M')+f1(q[0]+(196-q[0])*z)+' '+f1(q[1]+(172-q[1])*Math.min(1,z*1.5)*(1-.1*(1-z))+Math.sin((z*2.5-t-p[2])*2*Math.PI)*17*e)}return`<path d="${d}" fill="none" stroke="${RED}" stroke-width="5" stroke-linejoin="round" opacity="${p[2]?.6:1}"/>`}
   if(k==='bar')return dot(c,16,'none',` stroke="${RED}" stroke-width="5"`)+dot(c,4,W);
   if(k==='db')return dot(c,7.5,RED)+dot(c,2.5,W);
   if(k==='vdb')return[[J.I,.6],[c,1]].map(([q,o])=>`<g opacity="${o}">${line([q[0]-8,q[1]-4],[q[0]+8,q[1]+4],4,W)}${line([q[0]-8,q[1]-4],[q[0]-8.1,q[1]-4],11,RED)}${line([q[0]+8,q[1]+4],[q[0]+8.1,q[1]+4],11,RED)}</g>`).join('');
