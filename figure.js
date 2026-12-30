@@ -31,7 +31,7 @@ function solve(name,t){
     const raw=near?o.H:o.H2,w=one(near?'hw':'hw2',one('hw',20)),z=one(near?'hz':'hz2',one('hz',0)),rel=o.r?V(B.chest[1],ap(cy,sub(e[n('uarm')],e.chest))):null;
     let H=f?[s*raw[0],180-raw[1]+(x.up||0),z+(x.z||0)]:rel?[s*w,rel[1]-raw[1],rel[2]+raw[0]]:[s*w+one('hx',0),180-raw[1]+(x.up||0),raw[0]-100];
     const hc=one('hc',null),hat=x.hat;if(hc)H=ch([s*hc[0],hc[1],hc[2]]);if(hat)H=V(J[hat[0]],[s*hat[1],0,0]);
-    const grip=(near?x.gr:x.gr2??x.gr)??'over',flat=one(near?'flat':'flat2',one('flat',0)),fdr=(near?x.fd:x.fd2??x.fd)||[0,-.12,1],el=one(near?'el':'el2',one('el',null));
+    const grip=x.k?.gr?one('gr'):(near?x.gr:x.gr2??x.gr)??'over',flat=one(near?'flat':'flat2',one('flat',0)),fdr=(near?x.fd:x.fd2??x.fd)||[0,-.12,1],el=one(near?'el':'el2',one('el',null));
     let lift=0,E,W,Q,hd,c0,d0,u,A=null;const l1=len(sub(e[n('farm')],e[n('uarm')])),l2=len(sub(e[n('hand')],e[n('farm')]));
     for(let k=0;k<4;k++){
       const cR=mm(cy,mm(ax([0,0,1],s*(lift*20+one('shrug',o.up?o.up*2.2:0))*R),ax([0,1,0],-s*one('pro',0)*R)));
@@ -105,7 +105,7 @@ function init(){
   try{cv=document.createElement('canvas');gl=cv.getContext('webgl',{alpha:true,antialias:true,stencil:true,premultipliedAlpha:true});if(!gl)throw Error('no WebGL');
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;cache={}});
     pb=prog(VS,FS);ps=prog(PV,PF);const b=Uint8Array.from(atob(BODY.b),c=>c.charCodeAt(0)).buffer,n=BODY.n,hv=BODY.hv;let o=0;
-    const p=new Int16Array(b,0,n*3);o=n*6;const hi=new Uint16Array(b,o,hv);o+=hv*2;const hq=new Int16Array(b,o,hv*3);o+=hv*6;const bi=new Uint8Array(b,o,n*4);o+=n*4;const bw=new Uint8Array(b,o,n*4);o+=n*4;const mu=new Uint8Array(b,o,n*11);o+=n*11;const ey=new Uint8Array(b,o,n);o+=n;const cav=new Uint8Array(b,o,n);o+=n;o+=o%2;const T=new Uint16Array(b,o,BODY.t);
+    const p=new Int16Array(b,0,n*3);o=n*6;const hi=new Uint16Array(b,o,hv);o+=hv*2;const hq=new Int16Array(b,o,hv*3);o+=hv*6;const bi=new Uint8Array(b,o,n*4);o+=n*4;const bw=new Uint8Array(b,o,n*4);o+=n*4;const mu=new Uint8Array(b,o,n*BODY.mus.length);o+=n*BODY.mus.length;const ey=new Uint8Array(b,o,n);o+=n;const cav=new Uint8Array(b,o,n);o+=n;o+=o%2;const T=new Uint16Array(b,o,BODY.t);
     const A=Float32Array.from(p,v=>v/100),F=A.slice();for(let i=0;i<hv;i++)for(let j=0;j<3;j++)F[hi[i]*3+j]=hq[i*3+j]/100;
     // the eyes: a dark iris where the ball faces forward
     const ec=[0,0].map((_,s)=>{let z=[0,0,0],k=0;for(let i=0;i<n;i++)if(ey[i]&&(A[i*3]>0)==!s){z=V(z,A.subarray(i*3,i*3+3));k++}return mul(z,1/k)});
@@ -131,6 +131,8 @@ function gear(f){const{J,o,x,t}=f,out=[],q=(a,l=0)=>[l,180-a[1],a[0]-100],at=(p,
     else if(k==='wheel'){const c=at(p[1],p[4]||0);out.push(['ring',c,[0,1,0],[p[2]*(p[3]||1),p[2],p[2]],p[5]||'steel',.6]);if(p[6])out.push(plate(c,[1,0,0],p[2]*.93,1.6,p[6]))}
     else if(k==='bar'||k==='curl'){const c=p[1]?at(p[1]):J.M,L=k==='bar'?62:44,r=p[2]||(k==='bar'?15:10);out.push(tube(V(c,[-L,0,0]),V(c,[L,0,0]),1.25));for(const s of[-1,1]){out.push(plate(V(c,[s*(L-9),0,0]),[1,0,0],r,2.4));out.push(plate(V(c,[s*(L-5),0,0]),[1,0,0],r*.72,1.5,'rub'))}}
     else if(k==='db')for(const s of p[1]||'HI'){const c=J[s],g=J[s+'g'];out.push(tube(V(c,g,-5),V(c,g,5),1.2));for(const e of[-1,1]){out.push(plate(V(c,g,e*7.6),g,5,2.6,'rub'));out.push(plate(V(c,g,e*10.3),g,3.8,.5,'plate'))}}
+    else if(k==='odb'){const c=J.M,a=p[1]?[0,1,0]:nm(V(J.Hd,J.Id)),b=V(c,a,p[1]?-4:7);out.push(tube(V(b,a,-7),V(b,a,7),1.4));for(const e of[-1,1])out.push(plate(V(b,a,e*9),a,6.4,3.4,'rub'),plate(V(b,a,e*12.6),a,5,.5,'plate'))}
+    else if(k==='ball')out.push(['ball',J.M,[0,1,0],[p[1]||7,p[1]||7,p[1]||7],'plate',.3]);
     else if(k==='kb'){const c=J.M,d=nm(V(J.Hd,J.Id)),b=V(c,d,13);out.push(['ball',b,d,[8.5,8,8.5],'plate',.35]);for(const s of[-1,1])out.push(tube(V(c,[s*5.5,0,0]),V(b,[s*4.5,0,0]),1.3,'plate'));out.push(tube(V(c,[-6,0,0]),V(c,[6,0,0]),1.4,'plate'))}
     else if(k==='grip')for(const s of'HI'){const c=J[s],g=J[s+'g'];out.push(tube(V(c,g,-6),V(c,g,6),1.7,'rub',.2))}
     else if(k==='glove')for(const s of'HI')out.push(['ball',V(J[s],J[s+'d'],.5),J[s+'d'],[6.2,7.6,6.4],'plate',.5]);
@@ -155,7 +157,7 @@ function render(name,t,yaw,px,o={}){
   if(!init())return null;const x=X3[name]||{},f=solve(name,t),v=yaw+(x.view??(MOVES[name].v==='f'?-28:-58)),pit=o.pitch??x.pitch??9,k=Math.round(v)+'/'+pit,F=rig(name,o.tight?t:null);F.f??={};const g=F.f[k]??=frame(name,v,pit);
   if(cv.width!==px){cv.width=cv.height=px}gl.viewport(0,0,px,px);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
   const C=camera(g.c,v,pit,620,g.s*(o.zoom||1)),mus=o.mus||MOVES[name].m,h0=h();
-  if(cur!==mus){cur=mus;const l=mus.split(' ').map(q=>BODY.mus.indexOf(q)).filter(i=>i>=0),A=new Float32Array(buf.n0*3);for(let i=0;i<buf.n0;i++){A[i*3]=buf.kind[i];l.forEach((j,k)=>{const c=i*3+(k?2:1);A[c]=Math.max(A[c],buf.raw[i*11+j]/255)})}gl.bindBuffer(34962,buf.mu);gl.bufferData(34962,A,gl.DYNAMIC_DRAW)}
+  if(cur!==mus){cur=mus;const l=mus.split(' ').map(q=>BODY.mus.indexOf(q)).filter(i=>i>=0),A=new Float32Array(buf.n0*3);for(let i=0;i<buf.n0;i++){A[i*3]=buf.kind[i];l.forEach((j,k)=>{const c=i*3+(k?2:1);A[c]=Math.max(A[c],buf.raw[i*BODY.mus.length+j]/255)})}gl.bindBuffer(34962,buf.mu);gl.bufferData(34962,A,gl.DYNAMIC_DRAW)}
   const M=new Float32Array(87*4);BODY.bones.forEach((b,i)=>{const[r,p]=f.B[b],e=ap(r,h0[b]);for(let a=0;a<3;a++)M.set([r[0][a],r[1][a],r[2][a],p[a]-e[a]],(i*3+a)*4)});
   const things=gear(f).map(([s,c,a,z,col,sh,rt])=>{const m=fr(a,rt||(Math.abs(nm(a)[0])>.9?[0,0,1]:[1,0,0])),X=mul(m[1],z[0]),Y=mul(m[0],z[1]),Z=mul(cr(m[1],m[0]),z[2]);return s==='ring'?[s,[z[0],0,0,0,0,z[1],0,0,0,0,z[2],0,...c,1],col,sh]:[s,[...X,0,...Y,0,...Z,0,...c,1],col,sh]});
   const hand=x.open===2?2:x.open?0:1;if(hand===2&&!buf.p[2])for(const k of['p','n'])buf[k][2]=vb(buf[k+'A'][1].map((v,i)=>buf.pA[0][i-i%3]>0?buf[k+'A'][0][i]:v));

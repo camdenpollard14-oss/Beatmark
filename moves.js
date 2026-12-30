@@ -78,6 +78,86 @@ self.MOVES={
 'Wall sit':{d:3.4,m:'quads',p:[{h:[70,134],t:0,F:[107,171],H:[92,122]},{h:[70,135],t:0,F:[107,171],H:[92,123]}],x:[['r',44,30,12,148]]},
 'Skipping':{v:'f',d:.8,m:'calves',p:[{y:99,H:[32,100],F:[6,173],w:0},{y:90,H:[33,100],F:[6,164],w:1}],x:[['rope']]}
 };
+/* More exercises. like() reuses another one's drawing with its own muscles; full() has its own keyframes, laid out for the 3D figure in poses.js. */
+const like=(n,b,m,o)=>MOVES[n]={...MOVES[b],m,...o},full=(n,m,p,o)=>MOVES[n]={m,p,x:[],...o};
+const S0={h:[98,100],t:0,F:[100,172]},SQ={h:[72,136],t:36,F:[100,172],n:-20},SU={h:[92,167],t:-88,F:[140,172]},KN={h:[84,138],t:4,F:[50,167],a:90},QD={h:[74,136],t:84,F:[38,167],a:90,n:-20},SIT={h:[82,128],t:-4,F:[118,172]};
+like('Close-grip bench press','Bench press','tris chest delts');
+full('Decline bench press','chest tris delts',[{h:[112,112],t:-105,F:[142,160],H:[77,74]},{h:[112,112],t:-105,F:[142,160],H:[88,101]}]);
+like('Incline dumbbell press','Incline bench press','chest delts tris');
+full('Machine chest press','chest tris delts',[{...SIT,H:[98,99]},{...SIT,H:[123,97]}]);
+full('Dumbbell fly','chest delts',[{h:[112,125],t:-90,F:[150,172],H:[77,79]},{h:[112,125],t:-90,F:[150,172],H:[78,118]}]);
+full('Cable crossover','chest delts',[{y:100,H:[60,84],F:[9,172]},{y:100,H:[6,104],F:[9,172]}],{v:'f'});
+full('Machine shoulder press','delts tris',[{...SIT,H:[86,76]},{...SIT,H:[84,45]}]);
+like('Arnold press','Dumbbell shoulder press','delts tris');
+full('Push press','delts tris quads',[{y:99,H:[25,60],F:[9,172]},{y:109,H:[25,70],F:[9,172]},{y:99,H:[26,14],F:[9,172]}],{v:'f',d:3.4});
+full('Front raise','delts',[{...S0,H:[107,111]},{...S0,H:[145,66]}]);
+full('Rear delt fly','delts back',[{h:[78,104],t:66,F:[98,172],H:[113,136],n:-20},{h:[78,104],t:66,F:[98,172],H:[111,90],n:-20}]);
+full('Reverse pec deck','delts back',[{y:128,H:[8,90],F:[15,172]},{y:128,H:[60,90],F:[15,172]}],{v:'f'});
+full('Cable lateral raise','delts',[{y:99,H:[8,108],H2:[23,96],F:[9,172]},{y:99,H:[64,62],H2:[23,96],F:[9,172]}],{v:'f'});
+full('Upright row','delts traps',[{y:99,H:[11,111],F:[9,172]},{y:99,H:[11,74],F:[9,172]}],{v:'f'});
+like('T-bar row','Barbell row','back bis');
+full('Chest-supported row','back bis',[{h:[84,122],t:50,F:[42,166],a:50,H:[113,146],n:-14},{h:[84,122],t:50,F:[42,166],a:50,H:[98,117],n:-14}]);
+full('Machine row','back bis',[{h:[78,130],t:4,F:[118,170],H:[123,94]},{h:[78,130],t:0,F:[118,170],H:[90,103]}]);
+like('Close-grip pulldown','Lat pulldown','back bis');
+full('Straight-arm pulldown','back tris',[{h:[84,102],t:18,F:[90,172],H:[136,52]},{h:[84,102],t:18,F:[90,172],H:[104,112]}]);
+full('Dumbbell pullover','back chest tris',[{h:[112,125],t:-90,F:[150,172],H:[77,79]},{h:[112,125],t:-90,F:[150,172],H:[36,113]}]);
+like('Rack pull','Deadlift','back glutes traps');
+like('Sumo deadlift','Deadlift','glutes inner back');
+like('Trap bar deadlift','Deadlift','quads glutes back');
+full('Good morning','hams back glutes',[{h:[97,101],t:4,F:[100,172]},{h:[76,105],t:70,F:[100,172],n:-24}]);
+like('Dumbbell curl','Biceps curl','bis');like('Cable curl','Biceps curl','bis');like('Reverse curl','Biceps curl','fore bis');
+full('Preacher curl','bis',[{h:[76,128],t:14,F:[112,172],H:[118,121]},{h:[76,128],t:14,F:[112,172],H:[104,79]}]);
+full('Incline dumbbell curl','bis',[{h:[106,128],t:-45,F:[146,172],H:[81,148]},{h:[106,128],t:-45,F:[146,172],H:[99,104]}]);
+full('Concentration curl','bis',[{h:[80,130],t:35,F:[112,172],H:[112,143],H2:[116,121],n:10},{h:[80,130],t:35,F:[112,172],H:[113,95],H2:[116,121],n:10}]);
+like('Rope pushdown','Triceps pushdown','tris');
+full('Overhead triceps extension','tris',[{...S0,H:[76,46]},{...S0,H:[98,11]}]);
+full('Triceps kickback','tris',[{h:[76,108],t:76,F:[74,172],F2:[62,143],a:0,a2:88,H:[97,127],H2:[118,149],n:-14},{h:[76,108],t:76,F:[74,172],F2:[62,143],a:0,a2:88,H:[66,105],H2:[118,149],n:-14}]);
+full('Wrist curl','fore',[{h:[72,130],t:32,F:[110,172],H:[121,129],n:10},{h:[72,130],t:32,F:[110,172],H:[118,117],n:10}],{d:2.2});
+like('Goblet squat','Front squat','quads glutes');
+full('Hack squat','quads glutes',[{h:[103,97],t:-22,F:[130,164],a:-20},{h:[115,127],t:-22,F:[130,164],a:-20}]);
+full('Smith machine squat','quads glutes',[{h:[99,102],t:2,F:[108,172]},{h:[84,138],t:22,F:[108,172],n:-10}]);
+full('Reverse lunge','quads glutes',[{h:[100,100],t:0,F:[102,172],F2:[100,172],H:[99,111]},{h:[78,132],t:6,F:[104,172],F2:[32,164],a2:60,a:0,H:[82,143]}]);
+full('Walking lunge','quads glutes',[{h:[98,100],t:0,F:[100,172],F2:[100,172],a:0,a2:0,H:[98,111]},{h:[94,132],t:3,F:[126,172],F2:[54,164],a:0,a2:60,H:[97,143]},{h:[98,100],t:0,F:[100,172],F2:[100,172],a:0,a2:0,H:[98,111]},{h:[94,132],t:3,F:[54,164],F2:[126,172],a:60,a2:0,H:[97,143]}],{d:4.4});
+full('Step-up','quads glutes',[{h:[94,102],t:10,F:[126,140],F2:[90,172],H:[100,112]},{h:[124,69],t:0,F:[126,140],F2:[122,140],H:[124,80]}]);
+full('Seated leg curl','hams',[{h:[78,122],t:-10,F:[149,128],a:-46,H:[82,136]},{h:[78,122],t:-10,F:[99,154],a:26,H:[82,136]}]);
+full('Seated calf raise','calves',[{h:[72,128],t:4,F:[106,165],a:-14,H:[103,122]},{h:[72,128],t:4,F:[111,156],a:34,H:[104,114]}]);
+full('Hip abduction','glutes',[{y:128,F:[8,172],H:[21,134]},{y:128,F:[31,172],H:[21,134]}],{v:'f'});
+full('Hip adduction','inner',[{y:128,F:[31,172],H:[21,134]},{y:128,F:[8,172],H:[21,134]}],{v:'f'});
+full('Cable kickback','glutes hams',[{h:[86,103],t:24,F:[86,168],F2:[88,172],a:4,a2:0,H:[128,86],n:-10},{h:[88,102],t:30,F:[32,143],F2:[88,172],a:40,a2:0,H:[128,86],n:-14}]);
+full('Single-leg Romanian deadlift','hams glutes back',[{h:[98,100],t:0,F:[92,171],F2:[98,172],a:0,a2:0,H:[100,111]},{h:[90,102],t:78,F:[18,104],F2:[98,172],a:88,a2:0,H:[126,143],n:-20}]);
+like('Dumbbell Romanian deadlift','Romanian deadlift','hams glutes back');
+full('Cable pull-through','glutes hams back',[{h:[72,110],t:62,F:[98,172],H:[84,132],n:-20},{h:[98,100],t:-2,F:[98,172],H:[107,108]}]);
+full('Thruster','quads delts glutes',[{h:[80,138],t:16,F:[100,172],H:[106,96]},{h:[98,100],t:0,F:[100,172],H:[112,64]},{h:[98,100],t:0,F:[100,172],H:[102,12]},{h:[98,100],t:0,F:[100,172],H:[112,64]}],{d:4});
+full('Clean and jerk','back quads delts',[{h:[70,133],t:60,F:[98,172],H:[104,164],n:-20},{h:[90,106],t:22,F:[98,172],H:[107,122]},{h:[100,92],t:-4,F:[100,162],a:36,H:[109,76]},{h:[88,122],t:10,F:[100,172],H:[108,83]},{h:[98,100],t:0,F:[100,172],H:[112,64]},{h:[96,106],t:0,F:[100,172],H:[111,70]},{h:[98,100],t:0,F:[100,172],H:[102,12]},{h:[98,100],t:0,F:[100,172],H:[112,64]},{h:[98,100],t:0,F:[100,172],H:[108,111]}],{d:7});
+like("Farmer's walk",'Walk','fore traps quads');
+full('Cable crunch','abs',[{...KN,t:14},{...KN,h:[80,140],t:74,n:24}]);
+full('Bodyweight squat','quads glutes',[{...S0,H:[104,110]},{...SQ,H:[139,103]}]);
+full('Jump squat','quads glutes calves',[{...S0,H:[104,110]},{...SQ,H:[139,103]},{h:[98,78],t:0,F:[98,150],a:55,H:[102,90]},{...S0,H:[108,109]}],{d:2.8});
+full('Glute bridge','glutes hams',[{h:[92,166],t:-88,F:[122,172],H:[88,180]},{h:[82,145],t:-126,F:[122,172],H:[88,180],n:36}]);
+full('Single-leg glute bridge','glutes hams',[{h:[92,166],t:-88,F:[122,172],F2:[158,136],a2:-60,a:0,H:[88,180]},{h:[82,145],t:-126,F:[122,172],F2:[147,108],a2:-60,a:0,H:[88,180],n:36}]);
+full('Crunch','abs',[SU,{...SU,t:-56,n:10}],{d:2.4});
+full('Leg raise','abs',[{h:[80,166],t:-88,F:[152,164],a:-55,H:[78,180]},{h:[80,166],t:-88,F:[84,93],a:-140,H:[78,180]}]);
+full('Flutter kicks','abs quads',[{h:[80,166],t:-84,F:[151,142],F2:[152,162],a:-50,H:[78,180]},{h:[80,166],t:-84,F:[152,162],F2:[151,142],a:-50,H:[78,180]}],{d:.9});
+full('Bicycle crunch','abs',[{h:[90,166],t:-56,F:[158,142],F2:[104,130],a:-50,a2:-40,n:8},{h:[90,166],t:-56,F:[104,130],F2:[158,142],a:-40,a2:-50,n:8}],{d:1.8});
+full('V-up','abs',[{h:[92,166],t:-86,F:[164,168],a:-50,H:[8,166]},{h:[92,166],t:-62,F:[158,138],a:-60,H:[52,98]},{h:[92,166],t:-34,F:[142,112],a:-80,H:[110,114]},{h:[92,166],t:-62,F:[158,138],a:-60,H:[52,98]}],{d:3.4});
+full('Russian twist','abs',[{h:[92,167],t:-30,F:[140,164],n:10},{h:[92,167],t:-30,F:[140,164],n:10}],{d:1.9});
+full('Dead bug','abs',[{h:[86,166],t:-88,F:[124,130],F2:[158,156],a:-60,H:[6,160],H2:[48,120]},{h:[86,166],t:-88,F:[124,130],F2:[124,130],a:-60,H:[48,120],H2:[48,120]},{h:[86,166],t:-88,F:[158,156],F2:[124,130],a:-60,H:[48,120],H2:[6,160]},{h:[86,166],t:-88,F:[124,130],F2:[124,130],a:-60,H:[48,120],H2:[48,120]}],{d:4.4});
+full('Hollow hold','abs',[{h:[92,165],t:-72,F:[162,150],a:-50,H:[12,133],n:8},{h:[92,165],t:-71,F:[162,148],a:-50,H:[12,131],n:8}],{d:3.4});
+like('Toes to bar','Hanging leg raise','abs back');like('Hanging knee raise','Hanging leg raise','abs');
+full('Ab wheel rollout','abs back',[{h:[76,142],t:50,F:[36,167],a:90,H:[127,173],n:-10},{h:[96,156],t:82,F:[36,167],a:90,H:[177,173],n:-6}],{d:3.4});
+like('Diamond push-up','Push-up','tris chest');
+full('Incline push-up','chest tris',[{h:[82,122],t:56,F:[22,165],a:88,H:[122,143],n:-8},{h:[92,141],t:72,F:[22,165],a:88,H:[122,143],n:-8}]);
+full('Decline push-up','chest delts tris',[{h:[95,135],t:90,F:[22,136],a:88,H:[133,180],n:-14},{h:[94,152],t:103,F:[22,136],a:88,H:[133,180],n:-20}]);
+full('Pike push-up','delts tris',[{h:[90,106],t:138,F:[52,167],a:60,H:[124,180]},{h:[92,112],t:146,F:[52,167],a:62,H:[128,180],n:-14}]);
+full('Bench dip','tris chest',[{h:[106,131],t:0,F:[164,172],a:-20,H:[88,138]},{h:[108,151],t:4,F:[164,172],a:-20,H:[88,138]}]);
+full('Inverted row','back bis',[{h:[78,156],t:-79,F:[150,172],a:-55,H:[46,100]},{h:[84,136],t:-62,F:[150,172],a:-55,H:[46,100]}]);
+full('Back extension','back glutes hams',[{h:[100,108],t:122,F:[48,160],a:45,n:0},{h:[100,108],t:45,F:[48,160],a:45,n:-6}]);
+full('Superman','back glutes',[{h:[92,167],t:90,F:[20,168],a:145,H:[172,172],n:-10},{h:[92,167],t:76,F:[22,148],a:125,H:[172,146],n:-16}],{d:3});
+full('Bird dog','abs glutes back',[{...QD,F2:[38,167],a2:90,H:[112,180],H2:[112,180]},{...QD,F:[2,132],F2:[38,167],a2:90,H:[112,180],H2:[160,128]},{...QD,F2:[38,167],a2:90,H:[112,180],H2:[112,180]},{...QD,F2:[2,132],a2:90,H:[160,128],H2:[112,180]}],{d:5});
+full('Donkey kick','glutes hams',[{...QD,F2:[38,167],a2:90,H:[112,180]},{...QD,F:[50,94],a:185,F2:[38,167],a2:90,H:[112,180]}]);
+full('Nordic curl','hams',[{h:[82,138],t:0,F:[44,167],a:90},{h:[108,151],t:50,F:[44,167],a:90}],{d:3.6});
+full('Ball slam','back abs delts',[{h:[98,97],t:-4,F:[98,170],a:8,H:[104,6]},{h:[92,108],t:14,F:[98,172],H:[143,72]},{h:[74,128],t:54,F:[98,172],H:[118,146],n:-10},{h:[92,108],t:14,F:[98,172],H:[143,72]}],{d:2.4});
+full('Bear crawl','abs quads delts',[{h:[70,132],t:88,F:[72,164],F2:[52,164],a:62,H:[104,180],H2:[116,180],n:-20},{h:[70,132],t:88,F:[62,164],F2:[62,156],a:62,H:[110,180],H2:[110,172],n:-20},{h:[70,132],t:88,F:[52,164],F2:[72,164],a:62,H:[116,180],H2:[104,180],n:-20},{h:[70,132],t:88,F:[62,156],F2:[62,164],a:62,H:[110,172],H2:[110,180],n:-20}],{c:1,d:1.5});
 const R=Math.PI/180,mix=(a,b,k)=>a+(b-a)*k,f1=n=>Math.round(n*10)/10;
 function ik(a,b,l1,l2,s){let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||.01;const D=Math.min(l1+l2-.05,Math.max(Math.abs(l1-l2)+.5,d));dx/=d;dy/=d;const e=[a[0]+dx*D,a[1]+dy*D],q=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-q*q));return[[a[0]+dx*q-dy*h*s,a[1]+dy*q+dx*h*s],e]}
 const arm=(a,b,c,w)=>line(a,b,13,'#1450b4')+line(b,c,12,'#1450b4')+line(a,b,9,w||W)+line(b,c,8,W);
@@ -117,7 +197,7 @@ self.drawMove=(name,t=0)=>{
     for(const s of[1,-1]){const S=[sh,sy+3],[E,H]=ik(S,o.H,UA*o.u,FA*o.u,o.H[1]<S[1]+8&&!(o.H[0]>50)?1:-1),P=[hp,hy];
       let K,A;if(o.sit){K=[19,hy+13];A=o.F}else[K,A]=ik(P,o.F,TH,SH,-1);
       const X=q=>[100+s*q[0],q[1]];J[s>0?'H':'G']=X(H);
-      limbs+=line(X(P),X(K),13,has('quads')?Y:W)+line(X(K),X(A),10,has('calves')?Y:W)+line(X(A),X([A[0]+4,A[1]+4]),8,W);
+      limbs+=line(X(P),X(K),13,has('quads')||has('inner')?Y:W)+line(X(K),X(A),10,has('calves')?Y:W)+line(X(A),X([A[0]+4,A[1]+4]),8,W);
       
       if(has('back'))over+=line(X([13,sy+10]),X([8,sy+30]),6,Y);
       if(has('chest'))over+=line(X([4,sy+13]),X([11,sy+11]),9,Y);
@@ -132,8 +212,8 @@ self.drawMove=(name,t=0)=>{
      +line(P,S,18,W)+line(S,hd,8,W)+dot(hd,10,W)
      +(has('back')?z(side(P,S,-5,.2,.95),7):'')+(has('chest')?z(side(P,S,5.5,.62,.92),7):'')+(has('abs')?z(side(P,S,5.5,.08,.55),7):'')
      +line(P,K,13,W)+line(K,A,10,W)+line(A,toe(A,o.a),7,W)
-     +(has('quads')?z(side(P,K,3,.15,.85),6.5):'')+(has('hams')?z(side(P,K,-3,.2,.85),6.5):'')+(has('calves')?z(side(K,A,-2.5,.12,.5),5.5):'')+(has('glutes')?dot([P[0]-v[1]*-6+v[0]*3,P[1]-v[0]*6+v[1]*3],7,Y):'')
-     +arm(S,E,H)+(has('bis')?z(side(S,E,1.2,.2,.9),5.5):'')+(has('tris')?z(side(S,E,-1.2,.2,.9),5.5):'')+(has('delts')?dot(S,6.5,Y):'')+dot(H,4.5,W)}
+     +(has('quads')?z(side(P,K,3,.15,.85),6.5):'')+(has('hams')?z(side(P,K,-3,.2,.85),6.5):'')+(has('calves')?z(side(K,A,-2.5,.12,.5),5.5):'')+(has('inner')?z(side(P,K,0,.15,.7),6):'')+(has('glutes')?dot([P[0]-v[1]*-6+v[0]*3,P[1]-v[0]*6+v[1]*3],7,Y):'')
+     +arm(S,E,H)+(has('bis')?z(side(S,E,1.2,.2,.9),5.5):'')+(has('tris')?z(side(S,E,-1.2,.2,.9),5.5):'')+(has('delts')?dot(S,6.5,Y):'')+(has('fore')?z(side(E,H,0,.1,.7),5.5):'')+dot(H,4.5,W)}
   return`<g stroke-linecap="round"><line x1="6" x2="194" y1="180" y2="180" stroke="${G}" stroke-width="2" opacity=".5"/>${props(m,J,t,false)}${b}${props(m,J,t,true)}</g>`};
 self.moveSvg=(n,t,s)=>`<svg viewBox="${(MOVES[n].z?[MOVES[n].z[0],MOVES[n].z[1],MOVES[n].z[2],MOVES[n].z[2]]:[-5,-15,205,205]).join(' ')}" width="${s}" height="${s}" aria-hidden="true">${drawMove(n,t)}</svg>`;
 self.moveOf=n=>{n=n.trim().toLowerCase();return Object.keys(MOVES).find(k=>k.toLowerCase()===n)};
