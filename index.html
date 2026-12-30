@@ -74,6 +74,7 @@ dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:m
 dialog::backdrop{background:#000a}
 dialog header{display:flex;align-items:center;margin-bottom:12px}dialog h2{margin-right:auto}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}.tabs [aria-pressed=true]{background:var(--blue);color:#fff}
+#s-c{display:block;width:min(100%,320px);height:auto;margin:auto;border-radius:12px}
 dialog .pick{display:flex;gap:14px;align-items:center;width:100%;text-align:start;border-radius:0;border-bottom:1px solid var(--line);padding:8px 4px;font-weight:500;min-height:50px}
 .fld{display:grid;gap:4px;margin-bottom:16px}
 #toast{position:fixed;inset:auto 12px 88px;margin:auto;width:fit-content;max-width:calc(100% - 24px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;display:flex;gap:10px;align-items:center;z-index:9;font-weight:600}
@@ -190,7 +191,7 @@ function scale(max,n=4){const r=max/n,p=10**Math.floor(Math.log10(r)),st=[1,2,2.
 function plot(groups,h=170){ // groups:[{name,bars:[{v,cap,pb,read}]}]
   const{top,t}=scale(Math.max(...groups.flatMap(g=>g.bars.map(b=>b.v))));
   return`<div class="scrl"><div class="plot">${t.map(v=>`<div class="tick" style="top:${26+h-v/top*h}px"><i>${v}</i></div>`).join('')}${groups.map(g=>`<div class="grp" style="min-width:${Math.max(g.min??76,g.bars.length*18)}px"><div class="bars">${g.bars.map(b=>`<button class="${b.pb?'p':''}" data-read="${esc(b.read)}" aria-label="${esc(b.read)}">${esc(b.cap||'')}<u style="height:${b.v/top*100}%"></u></button>`).join('')}</div><p>${esc(g.name)}</p></div>`).join('')}</div></div>`}
-function graph(s){
+function graphData(s){
   const pb=new Set(pbs(s.id).map(e=>e.e+':'+e.i)),out=[];
   const T={weight:['Weight per set, '+W(),x=>wOut(x.w)],reps:['Reps per set',x=>x.r],cardio:['Distance, '+D(),x=>x.d?dOut(x.d):0],time:['Time per set, seconds',x=>x.t]};
   const kinds=[];s.ex.forEach(e=>{if(doneSets(e).length&&!kinds.includes(e.type))kinds.push(e.type)});
@@ -198,9 +199,12 @@ function graph(s){
     let[title,f]=T[t];const es=s.ex.filter(e=>e.type===t&&doneSets(e).length);
     if(t==='cardio'&&es.some(e=>doneSets(e).some(x=>!x.d))){title='Time, minutes';f=x=>x.t/60||0}
     const g=es.map(e=>{const vs=doneSets(e).map(f),mx=Math.max(...vs);let lab=false;return{name:e.name,bars:e.sets.map((x,i)=>{if(!x.done||!valid(t,x))return null;const v=f(x),p=pb.has(e.id+':'+i),tp=!lab&&v===mx;if(tp)lab=true;return{v,pb:p,cap:p?'PB':tp?cut(v,1):'',read:`${e.name}, set ${i+1}: ${setText(t,x)}${p?' (PB)':''}`}}).filter(Boolean)}});
-    if(Math.max(...g.flatMap(q=>q.bars.map(b=>b.v)))>0)out.push(`<p class="ct">${title}</p>`+plot(g));
+    if(Math.max(...g.flatMap(q=>q.bars.map(b=>b.v)))>0)out.push({title,g});
   }
-  return out.length?out.join('')+`<output class="read">Tap a bar to see the set.${pb.size?' Yellow bars are PBs.':''}</output>`:'';
+  return out}
+function graph(s){
+  const out=graphData(s),pb={size:pbs(s.id).length};
+  return out.length?out.map(q=>`<p class="ct">${q.title}</p>`+plot(q.g)).join('')+`<output class="read">Tap a bar to see the set.${pb.size?' Yellow bars are PBs.':''}</output>`:'';
 }
 function line(el,pts,m){
   const w=el.clientWidth,h=230,L=46,R=26,T=24,B=46;if(!w)return;
@@ -216,6 +220,45 @@ function line(el,pts,m){
   el.innerHTML=g}
 const showRead=e=>{const b=e.target.closest?.('[data-read]');if(b){const o=b.closest('.board').querySelector('.read');if(o)o.textContent=b.dataset.read}};
 for(const t of['pointerover','focusin','click'])app.addEventListener(t,showRead);
+
+/* ---------- shareable picture: 1080 x 1350, drawn on this device ---------- */
+const figure=n=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);setTimeout(()=>ok(null),3000);i.src='data:image/svg+xml,'+encodeURIComponent(moveSvg(n,MOVES[n].c?0:.5/MOVES[n].p.length,600).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'))});
+const topSet=(e,s)=>pbs(s.id).find(q=>q.e===e.id)?.x||doneSets(e).reduce((a,x)=>{const v=q=>e.type==='weight'?q.w*1e4+q.r:e.type==='reps'?q.r:e.type==='time'?q.t:(q.d||0)*1e6+(q.t||0);return v(x)>v(a)?x:a});
+async function drawCard(cv,s){
+  const H='"Barlow Semi Condensed","Arial Narrow",sans-serif',B='Barlow,system-ui,sans-serif',L=72,R=1008,w=R-L;
+  try{await Promise.race([Promise.all(['700 80px '+H,'600 30px '+H,'500 30px '+B,'600 30px '+B].map(f=>document.fonts.load(f))),new Promise(q=>setTimeout(q,3000))])}catch{}
+  const es=s.ex.filter(e=>doneSets(e).length),n=sums(s),p=pbs(s.id),hot=new Set(p.map(q=>q.e)),mins=s.end?Math.max(1,Math.round((s.end-s.start)/6e4)):0;
+  const pic=n.n===1&&art(es[0].name)?await figure(art(es[0].name)):null;
+  cv.width=1080;cv.height=1350;const c=cv.getContext('2d');
+  const tx=(t,x,y,f,al='left',col='#fff')=>{c.font=f;c.textAlign=al;c.fillStyle=col;c.fillText(t,x,y)};
+  const fit=(t,max,f)=>{c.font=f;if(c.measureText(t).width<=max)return t;const a=[...t];while(a.length&&c.measureText(a.join('').trimEnd()+'…').width>max)a.pop();return a.join('').trimEnd()+'…'};
+  const wrap=(t,max,f,k)=>{c.font=f;const o=[''];for(const q of t.trim().split(/\s+/)){const z=(o.at(-1)+' '+q).trim();if(o.at(-1)&&c.measureText(z).width>max)o.push(q);else o[o.length-1]=z}if(o.length>k)o.splice(k-1,o.length,o.slice(k-1).join(' '));return o.map(q=>fit(q,max,f))};
+  c.fillStyle='#1450b4';c.fillRect(0,0,1080,1350);
+  tx('Beatmark',L,104,'700 44px '+H);tx(day(s.start),R,104,'500 34px '+B,'right');
+  let y=140;for(const q of wrap(s.name,w,'700 104px '+H,2)){y+=98;tx(q,L,y,'700 104px '+H)}
+  /* the numbers, shrunk together if they would not fit on one line */
+  const facts=[mins&&[mins,'min'],[n.n,n.n===1?'set':'sets'],n.v&&[Math.round(wOut(n.v)).toLocaleString(),W()+' lifted'],n.d&&[cut(dOut(n.d)),D()],p.length&&[p.length,p.length===1?'PB':'PBs',1]].filter(Boolean);
+  let z=60,wide;const F=()=>['700 '+z+'px '+H,'500 '+z*.56+'px '+B];do{const[a,b]=F();wide=facts.reduce((t,q)=>{c.font=a;t+=c.measureText(q[0]).width+10;c.font=b;return t+c.measureText(q[1]).width+z*.7},-z*.7)}while(wide>w&&(z-=2)>24);
+  y+=90;let x=L;for(const q of facts){const[a,b]=F(),col=q[2]?'#ffd52e':'#fff';tx(q[0],x,y,a,'left',col);x+=c.measureText(q[0]).width+10;tx(q[1],x,y,b,'left',col);x+=c.measureText(q[1]).width+z*.7}
+  /* exercises, from the bottom up; the graph takes the space that is left */
+  const order=es.length>6?[...es].sort((a,b)=>hot.has(b.id)-hot.has(a.id)):es,rows=order.slice(0,es.length>6?5:6),more=es.length-rows.length,rh=62,ly=1350-64-(rows.length+(more?1:0))*rh;
+  rows.forEach((e,i)=>{const yy=ly+i*rh,b=yy+43,on=hot.has(e.id);c.fillStyle='#ffffff38';c.fillRect(L,yy,w,2);
+    const v=setText(e.type,topSet(e,s)),f='600 34px '+B;tx(v,R,b,f,'right',on?'#ffd52e':'#fff');let used=c.measureText(v).width+30;
+    if(on){c.font='700 28px '+H;const pw=c.measureText('PB').width+24,px=R-used-pw+12;c.fillStyle='#ffd52e';c.beginPath();c.roundRect(px,yy+13,pw,38,6);c.fill();tx('PB',px+12,yy+42,'700 28px '+H,'left','#15171c');used+=pw+10}
+    tx(fit(e.name,w-used,'500 34px '+B),L,b,'500 34px '+B)});
+  if(more){c.fillStyle='#ffffff38';c.fillRect(L,ly+rows.length*rh,w,2);tx('and '+pl(more,'more exercise'),L,ly+rows.length*rh+43,'500 30px '+B)}
+  const T=y+56,E=ly-40;
+  if(pic){const q=Math.min(E-T,820);c.drawImage(pic,540-q/2,T+(E-T-q)/2,q,q);return}
+  const gd=graphData(s).sort((a,b)=>b.g.reduce((t,q)=>t+q.bars.length,0)-a.g.reduce((t,q)=>t+q.bars.length,0))[0];if(!gd)return;
+  const g=gd.g.length>6?gd.g.filter(q=>rows.some(e=>e.name===q.name)).slice(0,6):gd.g;
+  tx(gd.title,L,T+24,'600 32px '+B);
+  const lf='500 26px '+B,sc=scale(Math.max(...g.flatMap(q=>q.bars.map(b=>b.v)))),gx=L+70,gw=(R-gx)/g.length,names=g.map(q=>wrap(q.name,gw-14,lf,2)),lines=Math.max(...names.map(q=>q.length)),y0=E-lines*32-10,y1=T+92;
+  for(const v of sc.t){const yy=y0-(y0-y1)*v/sc.top;c.fillStyle='#ffffff38';c.fillRect(gx,yy-1,R-gx,2);tx(v,gx-14,yy+9,'500 26px '+B,'right')}
+  g.forEach((q,i)=>{const k=q.bars.length,gap=Math.min(8,gw*.3/k),bw=Math.min(90,(gw-28-gap*(k-1))/k),x0=gx+i*gw+(gw-bw*k-gap*(k-1))/2;
+    q.bars.forEach((b,j)=>{const h=Math.max(2,(y0-y1)*b.v/sc.top),xx=x0+j*(bw+gap);c.fillStyle=b.pb?'#ffd52e':'#fff';c.beginPath();c.roundRect(xx,y0-h,bw,h,[Math.min(8,bw/3,h),Math.min(8,bw/3,h),0,0]);c.fill();if(b.cap)tx(b.cap,xx+bw/2,y0-h-12,'600 26px '+B,'center',b.pb?'#ffd52e':'#fff')});
+    names[i].forEach((t,j)=>tx(t,gx+(i+.5)*gw,y0+36+j*32,lf,'center'))});
+}
+let card=null;
 
 /* ---------- views ---------- */
 const top=(b='')=>`<div class="top"><b>Beatmark</b><span id="sync"></span>${b}<button id="b-set" data-a="settings">Settings</button></div>`;
@@ -258,7 +301,7 @@ function pbRow(e,withEx=true){const x=stats().ex[e.k];return`<div class="it"><di
 function vSession(s){
   const t=sums(s),p=pbs(s.id),ed=edit===s.id,mins=s.end?Math.max(1,Math.round((s.end-s.start)/6e4)):0;
   return board(top()+`<h1>${esc(s.name)}</h1><div class="facts"><span>${esc(day(s.start))}</span>${mins?`<span><b>${mins}</b>min</span>`:''}<span><b>${t.n}</b>sets</span>${t.v?`<span><b>${Math.round(wOut(t.v)).toLocaleString()}</b>${W()} lifted</span>`:''}${t.d?`<span><b>${cut(dOut(t.d))}</b>${D()}</span>`:''}<span><b>${p.length}</b>${p.length===1?'PB':'PBs'}</span></div><div id="lv">${graph(s)||'<p class="ct">No sets logged yet. Choose Edit to add some.</p>'}</div>`)
-  +`<main class="in"><section><div class="row"><button class="soft" id="b-back" data-a="tab" data-v="history">All workouts</button><button class="${ed?'main':'soft'}" id="b-edit" data-a="edit" data-id="${s.id}">${ed?'Done editing':'Edit'}</button><button class="soft" id="b-rep" data-a="repeat" data-id="${s.id}">Repeat</button><button class="text bad" id="b-del" data-a="del" data-id="${s.id}">Delete</button></div></section>
+  +`<main class="in"><section><div class="row"><button class="soft" id="b-back" data-a="tab" data-v="history">All workouts</button>${!phone&&t.n&&!ed?`<button class="main" id="b-pic" data-a="card" data-id="${s.id}">Share picture</button>`:''}<button class="${ed?'main':'soft'}" id="b-edit" data-a="edit" data-id="${s.id}">${ed?'Done editing':'Edit'}</button><button class="soft" id="b-rep" data-a="repeat" data-id="${s.id}">Repeat</button><button class="text bad" id="b-del" data-a="del" data-id="${s.id}">Delete</button></div></section>
   ${ed?`<section style="padding-top:0"><div style="max-width:520px">${nameNote(s)}<div class="row" style="flex-wrap:nowrap"><label class="fld" style="flex:1">Date<input type="date" id="f-date" data-f="date" value="${ymd(s.start)}"></label><label class="fld" style="flex:1">Length in minutes<input id="f-mins" data-f="mins" inputmode="numeric" value="${mins||''}"></label></div></div>${editor(s)}<button class="soft" style="margin-top:20px" id="b-add" data-a="pick">Add exercise</button></section>`
   :`${p.length?`<section style="padding-top:0"><h2>PBs in this workout</h2><div class="list">${p.map(e=>pbRow(e)).join('')}</div></section>`:''}<section style="padding-top:0"><h2>Every set</h2>${s.note?`<p class="empty">${esc(s.note)}</p>`:''}<div class="exs" style="margin-top:14px">${s.ex.filter(e=>doneSets(e).length).map(e=>`<div><div class="row" style="flex-wrap:nowrap">${thumb(e.name)}<h3>${esc(e.name)}</h3></div><table>${doneSets(e).map((x,i)=>`<tr><td>Set ${i+1}</td><td>${esc(setText(e.type,x))}</td></tr>`).join('')}</table></div>`).join('')}</div></section>`}</main>`}
 
@@ -334,6 +377,14 @@ const A={
  hold(){anim(null,!playing)},
  prog(d){dlg.close();sel=d.k;met=null;if(tab==='records')render();else go('records')},sel(d){sel=d.k;met=null;render();scrollTo(0,0)},
  settings(){dlg.innerHTML=`<header><h2>Settings</h2><button class="soft" data-a="close">Close</button></header><label class="fld">Units<select id="g-u"><option value="kg">Kilograms and kilometres</option><option value="lb"${imp()?' selected':''}>Pounds and miles</option></select></label><button class="main" data-share style="width:100%;margin-bottom:22px">Share Beatmark with a friend</button><h3>Your data</h3><p class="empty" style="margin-bottom:12px">${col?'Every change saves to your Claude account and is private to you.':'Every change saves '+(phone?'on this phone':'in this browser on this device')+'. Download a backup now and then.'}</p><div class="row"><button class="soft" data-a="csv">Download spreadsheet</button><button class="soft" data-a="json">Download backup</button><button class="soft" data-a="load">Restore backup</button><input type="file" id="g-f" accept=".json" hidden></div><p id="g-m" role="status" class="empty"></p><button class="main" data-a="install" id="g-i" hidden style="margin-top:14px">Install as app</button>`;dlg.showModal();instBtn()},
+ async card(d){const s={id:d.id,...docs[d.id]};card=null;
+  dlg.innerHTML=`<header><h2>Share picture</h2><button class="soft" data-a="close">Close</button></header><canvas id="s-c" width="1080" height="1350" role="img" aria-label="${esc(`Picture of ${s.name}: its graph, best sets and PBs`)}"></canvas><div class="row" style="margin-top:14px"><button class="main" id="s-go" data-a="sendCard" hidden>Share</button><button class="soft" id="s-sv" data-a="saveCard" disabled>Save picture</button></div><p class="empty" id="g-m" role="status" style="margin-top:10px">Your notes are not included. Nothing is sent until you choose where.</p>`;dlg.showModal();
+  const cv=$('s-c');try{await drawCard(cv,s);const b=await new Promise(q=>cv.toBlob(q,'image/png'));if(!b)throw 0;if(!cv.isConnected)return;
+    card=new File([b],'beatmark-'+ymd(s.start)+'.png',{type:'image/png'});$('s-sv').disabled=false;
+    if(!window.claude?.use&&navigator.canShare?.({files:[card]}))$('s-go').hidden=false;else $('s-sv').className='main'}
+  catch{if(cv.isConnected)say('The picture could not be made in this browser.')}},
+ async sendCard(){if(!card)return;try{await navigator.share({files:[card],text:'Logged with Beatmark: '+location.origin+location.pathname})}catch(e){if(e.name!=='AbortError')say('Sharing did not open. Choose Save picture instead.')}},
+ saveCard(){if(card)file(card.name,card)},
  json:()=>file('workout-backup-'+ymd(Date.now())+'.json',JSON.stringify({app:'workout-log',docs},null,1)),
  csv(){const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},r=[['Date','Workout','Exercise','Set','Weight ('+W()+')','Reps','Distance ('+D()+')','Seconds','PB']];
   for(const s of all()){const p=new Set(pbs(s.id).map(e=>e.e+':'+e.i));s.ex.forEach(e=>e.sets.forEach((x,i)=>{if(x.done&&valid(e.type,x))r.push([ymd(s.start),s.name,e.name,i+1,x.w&&cut(wOut(x.w)),x.r,x.d&&cut(dOut(x.d)),x.t,p.has(e.id+':'+i)?'PB':''])}))}
@@ -346,7 +397,7 @@ let dl=null,desk=null;
 async function file(name,data){
   if(phone)return phone.save(name,data);
   if(window.claude?.use){if(!dl)return say('Downloads are not available in this view. Open the app in a browser to save the file.');try{await dl.save({filename:name,data});say('File saved.')}catch(e){say(e?.code==='declined'?'Download cancelled.':'The file could not be saved here. Try again in a browser.')}}
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('Download started.')}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:data.type||''}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('Download started.')}}
 async function instBtn(){let st;try{st=desk&&!desk.fs?await desk.install?.state():null}catch{}for(const i of['b-inst','g-i']){const b=$(i);if(b){b.hidden=!(st==='available'||st==='installed'&&desk.install.open);b.textContent=st==='installed'?'Open app':'Install as app'}}}
 let grp='all';
 function picks(q){for(const k in GROUP)$('k-'+k).setAttribute('aria-pressed',k===grp);q=q.trim();const lo=q.toLowerCase(),rec=Object.values(stats().ex).sort((a,b)=>b.last-a.last),have=new Set(rec.map(x=>x.name.toLowerCase())),
