@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Beatmark</title>
-<meta name="claude:search" content="A workout and gym tracker app. You log sets, reps, weight, runs and holds; every entry saves itself, each session becomes a bar graph as you train, and personal bests (PBs, PRs) are detected and kept in a dated record with progress charts. Every built-in exercise has an animated figure showing the movement and the muscles worked. Big blue graph board, white columns, yellow PB bars. Like Strong or Hevy.">
+<meta name="claude:search" content="A workout and gym tracker app. You log sets, reps, weight, runs and holds; every entry saves itself, each session becomes a line graph as you train, and personal bests (PBs, PRs) are detected and kept in a dated record with progress charts. Every built-in exercise has an animated figure showing the movement and the muscles worked. Big blue graph board, white columns, yellow PB bars. Like Strong or Hevy.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beatmark"><meta name="theme-color" content="#1450b4">
@@ -48,6 +48,12 @@ section{padding-block:26px}
 .bars button{flex:1 1 18px;max-width:24px;min-width:16px;height:100%;min-height:0;padding:0;border-radius:4px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:13px;line-height:1.15;white-space:nowrap;color:#fff}
 .bars u{display:block;width:100%;background:#fff;border-radius:4px 4px 0 0;flex:none}
 .bars .p u{background:var(--pb)}.bars button:hover u{opacity:.8}
+.fit{gap:4px;width:100%}.fit .grp{min-width:0!important}.fit .bars button{min-width:0}
+.lines{height:170px;display:flex;position:relative;border-bottom:1px solid #ffffff90}
+.lines svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.lines button{flex:1 1 0;min-width:24px;height:100%;min-height:0;padding:0;position:relative;border-radius:4px;font-size:13px;line-height:1;white-space:nowrap;color:#fff}
+.lines u{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--blue)}.lines button:hover u{transform:scale(1.35)}
+.lines .p u{width:14px;height:14px;margin:0 0 -7px -7px;background:var(--pb)}.lines em{position:absolute;left:50%;transform:translateX(-50%);margin-bottom:12px;font-style:normal;font-weight:600}
 .grp p{font-size:14px;line-height:1.2;padding-top:7px;text-align:center;text-wrap:balance}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 34px;margin-top:10px}
 .list>button,.it{display:flex;text-align:start;gap:12px;align-items:center;padding:12px 0;min-height:66px;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}
@@ -191,9 +197,12 @@ const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 
 /* ---------- graphs ---------- */
 function scale(max,n=4){const r=max/n,p=10**Math.floor(Math.log10(r)),st=[1,2,2.5,5,10].find(x=>x*p>=r-1e-9)*p,top=Math.ceil(max/st-1e-9)*st,t=[];for(let v=0;v<=top+st/1e3;v+=st)t.push(cut(v,3));return{top,t}}
-function plot(groups,h=170){ // groups:[{name,bars:[{v,cap,pb,read}]}]
+function trace(b,top){const y=v=>v/top*100;
+  return`<div class="lines"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${b.map((p,i)=>(i+.5)/b.length*100+','+(100-y(p.v))).join(' ')}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${b.map(p=>`<button class="${p.pb?'p':''}" data-read="${esc(p.read)}" aria-label="${esc(p.read)}">${p.cap?`<em style="bottom:${y(p.v)}%">${esc(p.cap)}</em>`:''}<u style="bottom:${y(p.v)}%"></u></button>`).join('')}</div>`}
+function plot(groups,bar){const h=170; // lines by default; bar=true draws columns, for plain counts
+  // groups:[{name,bars:[{v,cap,pb,read}]}]
   const{top,t}=scale(Math.max(...groups.flatMap(g=>g.bars.map(b=>b.v))));
-  return`<div class="scrl"><div class="plot">${t.map(v=>`<div class="tick" style="top:${26+h-v/top*h}px"><i>${v}</i></div>`).join('')}${groups.map(g=>`<div class="grp" style="min-width:${Math.max(g.min??76,g.bars.length*18)}px"><div class="bars">${g.bars.map(b=>`<button class="${b.pb?'p':''}" data-read="${esc(b.read)}" aria-label="${esc(b.read)}">${esc(b.cap||'')}<u style="height:${b.v/top*100}%"></u></button>`).join('')}</div><p>${esc(g.name)}</p></div>`).join('')}</div></div>`}
+  return`<div class="scrl"><div class="plot">${t.map(v=>`<div class="tick" style="top:${26+h-v/top*h}px"><i>${v}</i></div>`).join('')}${groups.map(g=>`<div class="grp" style="min-width:${Math.max(g.min??76,g.bars.length*(bar?18:26))}px">${bar?`<div class="bars">${g.bars.map(b=>`<button class="${b.pb?'p':''}" data-read="${esc(b.read)}" aria-label="${esc(b.read)}">${esc(b.cap||'')}<u style="height:${b.v/top*100}%"></u></button>`).join('')}</div>`:trace(g.bars,top)}<p>${esc(g.name)}</p></div>`).join('')}</div></div>`}
 function graphData(s){
   const pb=new Set(s.pb||pbs(s.id).map(e=>e.e+':'+e.i)),out=[];
   const T={weight:['Weight per set, '+W(),x=>wOut(x.w)],reps:['Reps per set',x=>x.r],cardio:['Distance, '+D(),x=>x.d?dOut(x.d):0],time:['Time per set, seconds',x=>x.t]};
@@ -207,7 +216,7 @@ function graphData(s){
   return out}
 function graph(s){
   const out=graphData(s),pb={size:pbs(s.id).length};
-  return out.length?out.map(q=>`<p class="ct">${q.title}</p>`+plot(q.g)).join('')+`<output class="read">Tap a bar to see the set.${pb.size?' Yellow bars are PBs.':''}</output>`:'';
+  return out.length?out.map(q=>`<p class="ct">${q.title}</p>`+plot(q.g)).join('')+`<output class="read">Tap a point to see the set.${pb.size?' Yellow points are PBs.':''}</output>`:'';
 }
 function line(el,pts,m){
   const w=el.clientWidth,h=230,L=46,R=26,T=24,B=46;if(!w)return;
@@ -257,8 +266,10 @@ async function drawCard(cv,s){
   tx(gd.title,L,T+24,'600 32px '+B);
   const lf='500 26px '+B,sc=scale(Math.max(...g.flatMap(q=>q.bars.map(b=>b.v)))),gx=L+70,gw=(R-gx)/g.length,names=g.map(q=>wrap(q.name,gw-14,lf,2)),lines=Math.max(...names.map(q=>q.length)),y0=E-lines*32-10,y1=T+92;
   for(const v of sc.t){const yy=y0-(y0-y1)*v/sc.top;c.fillStyle='#ffffff38';c.fillRect(gx,yy-1,R-gx,2);tx(v,gx-14,yy+9,'500 26px '+B,'right')}
-  g.forEach((q,i)=>{const k=q.bars.length,gap=Math.min(8,gw*.3/k),bw=Math.min(90,(gw-28-gap*(k-1))/k),x0=gx+i*gw+(gw-bw*k-gap*(k-1))/2;
-    q.bars.forEach((b,j)=>{const h=Math.max(2,(y0-y1)*b.v/sc.top),xx=x0+j*(bw+gap);c.fillStyle=b.pb?'#ffd52e':'#fff';c.beginPath();c.roundRect(xx,y0-h,bw,h,[Math.min(8,bw/3,h),Math.min(8,bw/3,h),0,0]);c.fill();if(b.cap)tx(b.cap,xx+bw/2,y0-h-12,'600 26px '+B,'center',b.pb?'#ffd52e':'#fff')});
+  g.forEach((q,i)=>{const k=q.bars.length,P=q.bars.map((b,j)=>[gx+i*gw+10+(j+.5)/k*(gw-20),y0-(y0-y1)*b.v/sc.top]);
+    c.strokeStyle='#fff';c.lineWidth=6;c.lineJoin=c.lineCap='round';c.beginPath();for(const a of P)c.lineTo(...a);c.stroke();
+    q.bars.forEach((b,j)=>{const[a,z]=P[j],rr=Math.min(b.pb?15:10,(gw-20)/k*.42);c.fillStyle='#1450b4';c.beginPath();c.arc(a,z,rr+4,0,7);c.fill();c.fillStyle=b.pb?'#ffd52e':'#fff';c.beginPath();c.arc(a,z,rr,0,7);c.fill()});
+    q.bars.forEach((b,j)=>{if(b.cap)tx(b.cap,P[j][0],P[j][1]-28,'600 26px '+B,'center',b.pb?'#ffd52e':'#fff')});
     names[i].forEach((t,j)=>tx(t,gx+(i+.5)*gw,y0+36+j*32,lf,'center'))});
 }
 let card=null,Social=null; // Social is filled in by web/social.js in the web build
@@ -294,7 +305,7 @@ function editor(s){
     <button class="text" id="a-${e.id}" data-a="addset" data-e="${e.id}">Add set</button></article>`}).join('')}</div>`}
 function factsLive(s){const t=sums(s);
   return`<div class="facts"><span><b id="el"></b>elapsed</span><span><b>${t.n}</b>sets done</span>${t.v?`<span><b>${Math.round(wOut(t.v)).toLocaleString()}</b>${W()} lifted</span>`:''}<span id="rest"></span></div>`}
-const graphLive=s=>graph(s)||'<p style="margin-top:8px">Tick a set and it appears here as a bar.</p>';
+const graphLive=s=>graph(s)||'<p style="margin-top:8px">Tick a set and it appears here on a graph.</p>';
 function vLive(s){return board(top()+`<h1>${esc(s.name)}</h1><div id="fa">${factsLive(s)}</div>${s.ex.length?'':`<div style="margin-top:14px">${BELL}</div>`}`)
   +`<main><div class="in"><section>${s.ex.length?editor(s):'<h2>Add your first exercise</h2><p class="empty">Pick from the list or type your own.</p>'}<div class="row" style="margin-top:22px"><button class="${s.ex.length?'soft':'main'}" id="b-add" data-a="pick">Add exercise</button>${s.ex.length?'<button class="main" id="b-fin" data-a="finish">Finish workout</button>':''}<button class="text bad" id="b-disc" data-a="del" data-id="${s.id}">Discard</button></div></section></div>${s.ex.length?board(`<h2 style="padding-top:12px">This workout so far</h2><div id="lv">${graphLive(s)}</div>`):''}<div class="in"><section style="max-width:520px">${nameNote(s)}</section></div></main>`}
 const nameNote=s=>`<label class="fld">Workout name<input id="f-name" data-f="name" maxlength="80" value="${esc(s.name)}"></label><label class="fld">Notes<input id="f-note" data-f="note" maxlength="2000" value="${esc(s.note)}"></label>`;
@@ -312,7 +323,7 @@ function vHistory(){
   const cur=live(),l=all().filter(s=>s.id!==cur?.id).reverse(),mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
   const wk=[];for(let i=11;i>=0;i--){const a=new Date(mon);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);wk.push([a,l.filter(s=>s.start>=+a&&s.start<+b).length])}
   const n=wk.reduce((a,w)=>a+w[1],0),f=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
-  return board(top()+(n?`<h1>${pl(n,'workout')} in 12 weeks</h1><p class="ct">Workouts per week</p>`+plot(wk.map(([a,c],i)=>({name:i%3===2||i===0?f(a):'',min:18,bars:[{v:c,read:`Week of ${f(a)}: ${pl(c,'workout')}`}]}))).replace('class="plot"','class="plot" style="gap:4px"')+'<output class="read">Tap a bar to see the week.</output>':BELL+`<h1>${l.length?'Nothing in the last 12 weeks':'No workouts yet'}</h1>`))
+  return board(top()+(n?`<h1>${pl(n,'workout')} in 12 weeks</h1><p class="ct">Workouts per week</p>`+plot(wk.map(([a,c],i)=>({name:i%3===2||i===0?f(a):'',min:18,bars:[{v:c,read:`Week of ${f(a)}: ${pl(c,'workout')}`}]})),true).replace('class="plot"','class="plot fit"')+'<output class="read">Tap a bar to see the week.</output>':BELL+`<h1>${l.length?'Nothing in the last 12 weeks':'No workouts yet'}</h1>`))
   +`<main class="in"><section><div class="row"><h2 style="margin-right:auto">Workouts</h2><button class="soft" id="b-past" data-a="past">Add past workout</button></div>${l.length?`<div class="list">${l.slice(0,shown).map(s=>{const t=sums(s),p=pbs(s.id).length;return`<button id="h-${s.id}" data-a="open" data-id="${s.id}"><span><b>${esc(s.name)}</b><small>${esc(day(s.start))}, ${pl(t.n,'set')}${s.end?'':', not finished'}</small></span>${p?`<span class="tag">${pl(p,'PB')}</span>`:''}</button>`}).join('')}</div>${l.length>shown?'<button class="soft" style="margin-top:16px" id="b-more" data-a="more">Show more</button>':''}`:'<p class="empty">Finish a workout and it is kept here with its graph. You can also add ones you did before.</p>'}</section></main>`}
 
 function vRecords(){
@@ -458,7 +469,7 @@ async function load(add){if(!acc||loading)return;loading=true;err='';
 const fail=e=>{const o=$('q-er');if(o){o.textContent=e.message;o.hidden=false}else toast(e.message)};
 const busyBtn=async(b,f)=>{if(b)b.disabled=true;try{await f()}catch(e){fail(e)}finally{if(b)b.disabled=false}};
 const post=p=>{const s=p.s,t=sums(s),mins=s.end?Math.max(1,Math.round((s.end-s.start)/6e4)):0,g=graphData(s).sort((a,b)=>b.g.reduce((n,q)=>n+q.bars.length,0)-a.g.reduce((n,q)=>n+q.bars.length,0))[0];
-  return`<article class="post"><header><b>${p.mine?'You':'@'+esc(p.by)}</b><span>${esc(day(s.start))}</span></header><div class="board"><h3>${esc(s.name)}</h3><div class="facts">${mins?`<span><b>${mins}</b>min</span>`:''}<span><b>${t.n}</b>${t.n===1?'set':'sets'}</span>${t.v?`<span><b>${Math.round(wOut(t.v)).toLocaleString()}</b>${W()} lifted</span>`:''}${t.d?`<span><b>${cut(dOut(t.d))}</b>${D()}</span>`:''}</div>${g?`<p class="ct">${g.title}</p>${plot(g.g)}<output class="read">Tap a bar to see the set.${s.pb.length?' Yellow bars are PBs.':''}</output>`:''}</div>
+  return`<article class="post"><header><b>${p.mine?'You':'@'+esc(p.by)}</b><span>${esc(day(s.start))}</span></header><div class="board"><h3>${esc(s.name)}</h3><div class="facts">${mins?`<span><b>${mins}</b>min</span>`:''}<span><b>${t.n}</b>${t.n===1?'set':'sets'}</span>${t.v?`<span><b>${Math.round(wOut(t.v)).toLocaleString()}</b>${W()} lifted</span>`:''}${t.d?`<span><b>${cut(dOut(t.d))}</b>${D()}</span>`:''}</div>${g?`<p class="ct">${g.title}</p>${plot(g.g)}<output class="read">Tap a point to see the set.${s.pb.length?' Yellow points are PBs.':''}</output>`:''}</div>
   <details><summary>Every set</summary>${s.ex.map(e=>`<p><b>${esc(e.name)}</b><br>${doneSets(e).map(x=>esc(setText(e.type,x))).join(', ')}</p>`).join('')}</details>
   ${p.mine?'':`<button class="text bad" data-a="fReport" data-id="${esc(p.id)}">Report</button>`}</article>`};
 const pn='<p style="margin-bottom:12px"><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--link);display:inline-block;padding:10px 0">Read the privacy notice</a></p>';
